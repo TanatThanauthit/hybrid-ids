@@ -1,213 +1,462 @@
-# Hybrid NIDS — ระบบตรวจจับการบุกรุกเครือข่ายแบบผสมด้วย Random Forest และ Isolation Forest
+# Hybrid Network Intrusion Detection System (Hybrid NIDS)
 
-ต้นแบบห้องปฏิบัติการของระบบตรวจจับการบุกรุกเครือข่ายที่ตรวจจับได้ทั้งการโจมตีที่รู้จัก (Known Attack) และความผิดปกติที่ยังไม่เคยพบ (Unknown Attack) โดยส่งทุก flow ผ่าน **Random Forest (RF)** ก่อน หาก RF ตัดสินว่าเป็นทราฟฟิกปกติ จึงส่งต่อให้ **Isolation Forest (IF)** ตรวจซ้ำอีกชั้น (Cascade RF → IF) ประเมินความเสี่ยงเป็น 10 / 60 / 90 บันทึกเหตุการณ์ลง SQLite และแจ้งเตือนผ่าน LINE และอีเมลเมื่อพบเหตุการณ์ระดับ High พร้อมเว็บแดชบอร์ดสำหรับผู้ดูแลระบบ
+**A Hybrid Intrusion Detection System using Random Forest and Isolation Forest**
 
-- **ชุดข้อมูล:** CICIDS2017
-- **ผู้จัดทำ:** ธนัช ทานอุทิศ · อังคณา กันจินะ — สาขาวิชาเทคโนโลยีสารสนเทศ มหาวิทยาลัยพะเยา
-
-> **ขอบเขตของต้นแบบ:** ระบบ *เล่นซ้ำ (replay)* ข้อมูลชุดทดสอบของ CICIDS2017 ที่สกัดคุณลักษณะไว้แล้ว **ไม่ได้ดักจับแพ็กเก็ตจริง** ที่อยู่ IP พอร์ต และโปรโตคอลที่แสดงบนหน้าเว็บเป็นค่าจำลองที่สุ่มสร้างขึ้น และระบบ **ไม่บล็อก IP อัตโนมัติ** (ให้เพียงคำแนะนำรับมือแก่ผู้ดูแล)
+ระบบตรวจจับการบุกรุกเครือข่ายแบบผสมผสาน โดยใช้ Supervised Learning และ Unsupervised Anomaly Detection เพื่อตรวจจับทั้งการโจมตีที่รู้จัก (Known Attacks) และความผิดปกติที่ไม่เคยพบมาก่อน (Unknown Attacks)
 
 ---
 
-## 1. สถาปัตยกรรมโดยย่อ
+## Project Overview
 
+Hybrid NIDS เป็นระบบต้นแบบสำหรับตรวจจับภัยคุกคามทางเครือข่าย โดยใช้โมเดล Machine Learning สองรูปแบบร่วมกันในสถาปัตยกรรมแบบ Cascade:
+
+- **Random Forest (RF):** จำแนกทราฟฟิกที่รู้จักและตรวจจับ Known Attacks แบบ Multi-class Classification
+- **Isolation Forest (IF):** ตรวจสอบทราฟฟิกที่ RF จำแนกว่าเป็น Normal เพื่อค้นหาความผิดปกติหรือ Unknown Attacks
+
+ระบบประกอบด้วย Flask Web Dashboard สำหรับแสดงผลการตรวจจับ บันทึกเหตุการณ์ ประเมินระดับความเสี่ยง และแจ้งเตือนผู้ดูแลระบบ
+
+### Key Features
+
+- Hybrid Detection Architecture (RF → IF)
+- Known Attack and Unknown Anomaly Detection
+- Risk Assessment: Low / Medium / High
+- Real-time-style Traffic Replay Dashboard
+- Incident Logging with SQLite
+- LINE and Email Notifications
+- Model Evaluation and Performance Benchmarking
+- Leave-One-Attack-Out (LOAO) Evaluation
+
+> **Research Prototype Disclaimer:** ระบบนี้ใช้การเล่นซ้ำ (Traffic Replay) จากชุดข้อมูล CICIDS2017 Test Set ที่เตรียมไว้แล้ว ไม่ใช่ระบบ Packet Capture จากเครือข่ายจริง ข้อมูล IP Address, Port และ Protocol ที่แสดงบนหน้าเว็บเป็นข้อมูลจำลอง และระบบไม่มีการบล็อก IP โดยอัตโนมัติ
+
+---
+
+## System Architecture
+
+### Hybrid Detection Workflow
+
+```mermaid
+flowchart TD
+    A["CICIDS2017 Test Set"] --> B["Traffic Replay"]
+    B --> C["Random Forest Classifier"]
+    C --> D{"P(Attack) > 0.5?"}
+    D -->|Yes| E["Known Attack"]
+    D -->|No| F["Isolation Forest"]
+    F --> G{"Anomaly Detected?"}
+    G -->|Yes| H["Unknown Anomaly"]
+    G -->|No| I["Normal Traffic"]
+    E --> J["Risk Assessment"]
+    H --> J
+    I --> J
+    J --> K["SQLite Database"]
+    K --> L["Flask Web Dashboard"]
+    K --> M["LINE / Email Alert"]
 ```
-test_split.pkl (Test set 20%, 20 คุณลักษณะ)
-        │  เล่นซ้ำทีละ flow (เบราว์เซอร์เรียก POST /api/simulate_traffic)
-        ▼
-  Random Forest (multi-class)  ── P(โจมตี) = 1 − P(BENIGN) > 0.5 ?
-        │ ใช่ → Known Attack (ระบุชนิดโจมตีจากคลาสที่มีความน่าจะเป็นสูงสุด)
-        │ ไม่ใช่
-        ▼
-  Isolation Forest (ฝึกเฉพาะทราฟฟิกปกติ)  ── คะแนนต่ำกว่า offset ? → Unknown Anomaly
-        │ ไม่ใช่ → Normal
-        ▼
-  Risk Assessment (Low 10 / Medium 60 / High 90)
-        ▼
-  SQLite (incident_logs, latency_logs, notifications, models, admins)
-        ▼
-  แจ้งเตือนเฉพาะ High → LINE Messaging API + อีเมล (มีตัวจำกัดความถี่)
+
+### Detection Strategy
+
+1. ทุก Flow จะถูกส่งผ่าน Random Forest ก่อน
+2. หาก RF ตรวจพบการโจมตี จะจำแนกประเภทเป็น Known Attack
+3. หาก RF จำแนกว่าเป็น Normal จะส่งต่อให้ Isolation Forest ตรวจสอบ
+4. IF จะตรวจจับความผิดปกติที่อาจเป็น Unknown Attack
+5. ผลลัพธ์จะถูกประเมินระดับความเสี่ยง บันทึกลง SQLite และแสดงบน Dashboard
+
+### Risk Assessment
+
+| Risk Level | Score | Description |
+|---|---:|---|
+| Low | 10 | Normal Traffic |
+| Medium | 60 | Known Attack บางประเภท หรือ Unknown Anomaly ที่มีคะแนนต่ำกว่าเกณฑ์ High |
+| High | 90 | การโจมตีที่มีความรุนแรง หรือ Unknown Anomaly ที่ผ่านเกณฑ์ |
+
+---
+
+## Data Flow Diagram (DFD)
+
+### Level 0 – Context Diagram
+
+```mermaid
+flowchart LR
+    U["Administrator"]
+    D["CICIDS2017 Test Data"]
+    S(("Hybrid NIDS"))
+    DB[("SQLite Database")]
+    N["LINE / Email"]
+
+    U -->|"Login / Monitor / Configure"| S
+    D -->|"Traffic Flow"| S
+    S -->|"Dashboard / Detection Results"| U
+    S <-->|"Incident / Logs / Model Records"| DB
+    S -->|"High Risk Notifications"| N
 ```
 
-**เกณฑ์ความเสี่ยง** (`src/risk_assessment.py`): ปกติ = Low (10) · Known Attack ชนิดรุนแรง (DDoS, DoS ทุกแบบ, Heartbleed, Infiltration, Bot) = High (90) · Known Attack อื่น = Medium (60) · Unknown Anomaly = High ถ้าคะแนนความผิดปกติ ≥ 0.75 ไม่เช่นนั้น Medium
+### Level 1 – System Process
 
-## 2. โครงสร้างโฟลเดอร์
+```mermaid
+flowchart TD
+    A["1. Traffic Replay"]
+    B["2. Data Preprocessing"]
+    C["3. Random Forest Detection"]
+    D["4. Isolation Forest Detection"]
+    E["5. Risk Assessment"]
+    F[("D1: Incident Logs")]
+    G[("D2: Notification Logs")]
+    H["6. Web Dashboard"]
+    I["7. Alert Notification"]
 
+    A --> B --> C
+    C -->|"Known Attack"| E
+    C -->|"Normal Candidate"| D
+    D -->|"Unknown Anomaly / Normal"| E
+    E --> F
+    F --> H
+    F -->|"High Risk"| G
+    G --> I
 ```
-D:\hybrid-ids
-├─ app.py                  เว็บแดชบอร์ด (Flask) + REST API + ระบบแจ้งเตือน
-├─ hybrid_engine.py        ตัวตรวจจับ Cascade RF → IF
-├─ main_train.py           ฝึกโมเดลและประเมินผลบน Test set
-├─ config.py               ค่าคงที่ (พารามิเตอร์โมเดล, SMOTE, งบ FPR ของ IF, เส้นทางไฟล์)
-├─ vendor_assets.py        ดาวน์โหลด Chart.js และฟอนต์ไว้ใน static\ (ใช้ออฟไลน์ได้)
-├─ requirements.txt
-├─ .env                    ค่าลับและการตั้งค่า (ห้ามนำขึ้นระบบควบคุมเวอร์ชันหรือส่งต่อ)
-├─ data\                   ไฟล์ CSV ของ CICIDS2017
-├─ models\                 โมเดล (.pkl) และไฟล์ผลการทดลอง (.json / .csv)
-├─ src\                    โมดูลประมวลผลข้อมูล/ฝึกโมเดล และสคริปต์การทดลอง
-├─ templates\              หน้าเว็บ (Jinja2)
-└─ static\                 css, js, vendor (Chart.js), fonts
+
+---
+
+## Dataset
+
+**CICIDS2017 – Canadian Institute for Cybersecurity Intrusion Detection Dataset**
+
+ชุดข้อมูลใช้สำหรับการฝึกและประเมินโมเดลตรวจจับการบุกรุกเครือข่าย ประกอบด้วยทราฟฟิกปกติและการโจมตีหลายประเภท
+
+ตัวอย่างกลุ่มการโจมตี:
+
+- DDoS
+- DoS
+- PortScan
+- Bot
+- FTP-Patator
+- SSH-Patator
+- Web Attack
+- Heartbleed
+- Infiltration
+
+หลังการทำความสะอาดข้อมูล มีข้อมูลทั้งหมด **2,233,164 records** จากข้อมูลเริ่มต้น 2,830,743 records
+
+### Data Preparation
+
+- Remove duplicate records
+- Handle missing and infinite values
+- Remove leakage-prone features
+- Stratified Train / Validation / Test Split
+- Feature Selection (Top 20 Features)
+- Apply SMOTE to Training Data Only
+
+| Dataset Split | Records |
+|---|---:|
+| Training | 1,339,898 |
+| Validation | 446,633 |
+| Testing | 446,633 |
+
+---
+
+## Machine Learning Models
+
+### 1. Random Forest
+
+ใช้สำหรับ Multi-class Classification เพื่อจำแนกประเภททราฟฟิกที่รู้จัก โดยเรียนรู้จากข้อมูลที่ผ่านการเตรียมและปรับสมดุลแล้ว
+
+### 2. Isolation Forest
+
+ใช้สำหรับ Unsupervised Anomaly Detection โดยฝึกจาก Normal Traffic เท่านั้น และเลือกค่า contamination จาก Validation Set ภายใต้งบประมาณ False Positive Rate ของ Hybrid ไม่เกิน 1%
+
+ค่าที่เลือกจากการทดลองล่าสุด:
+
+`contamination = 0.008`
+
+### 3. Hybrid Model
+
+นำ RF และ IF มาทำงานร่วมกันแบบ Cascade โดยใช้ RF เป็นตัวตรวจจับหลัก และใช้ IF ตรวจสอบเพิ่มเติมเมื่อ RF ตัดสินว่าเป็น Normal
+
+---
+
+## Experimental Results
+
+ผลการทดลองจากไฟล์ผลลัพธ์ที่บันทึกไว้ใน Repository
+
+### Classification Performance
+
+| Metric | Random Forest | Hybrid |
+|---|---:|---:|
+| Precision | 0.9928 | 0.9493 |
+| Recall | 0.9919 | 0.9919 |
+| False Positive Rate | 0.0013 | 0.0094 |
+
+ผลการทดลองแสดงให้เห็นว่า Hybrid มี Recall เท่ากับ RF ใน Test Set แต่มี Precision ลดลงและ False Positive Rate เพิ่มขึ้น จึงต้องพิจารณาความสมดุลระหว่างการตรวจจับและ False Alarms ด้วย
+
+### Unknown Attack Detection (LOAO)
+
+การประเมินแบบ Leave-One-Attack-Out ใช้ RF Multi-class และประเมินการตรวจจับการโจมตีที่ถูกกันออกจากการฝึก
+
+| Metric | RF | Hybrid |
+|---|---:|---:|
+| Mean Unknown Detection Rate | 0.3386 | 0.4406 |
+| Mean Hybrid FPR | — | 0.0087 |
+
+**Detection Rate Gain: +0.1020**
+
+ผลนี้เป็นค่าเฉลี่ยจากการทดลอง 14 Attack Classes โดยประสิทธิภาพแตกต่างกันในแต่ละประเภทการโจมตี และผลที่ดีขึ้นส่วนใหญ่มาจาก Heartbleed และ Infiltration
+
+### Performance Benchmark
+
+| Benchmark | Result |
+|---|---:|
+| Average Model Processing Time | 3.76 ms |
+| Average End-to-End Latency | 25.52 ms |
+| End-to-End p95 Latency | 34.64 ms |
+| Maximum End-to-End Latency | 71.70 ms |
+| Average LINE Notification Time | 450.6 ms |
+
+> Latency results were measured on localhost with sequential requests. They should not be interpreted as maximum system throughput or production-scale performance.
+
+### Evaluation Visualizations
+
+**Model Comparison**
+
+![Model Comparison](models/plots/comparison_rf_if_hybrid.png)
+
+**Confusion Matrix**
+
+![Confusion Matrix](models/plots/confusion_matrix.png)
+
+**ROC Curve**
+
+![ROC Curve](models/plots/roc_curve.png)
+
+**Precision-Recall Curve**
+
+![Precision Recall Curve](models/plots/pr_curve.png)
+
+**Feature / Model Comparison (K=20 vs K=40)**
+
+![K20 vs K40](models/plots/comparison_k20_vs_k40.png)
+
+---
+
+## Web Dashboard
+
+ระบบพัฒนาด้วย Flask และใช้ SQLite สำหรับจัดเก็บข้อมูล
+
+คุณสมบัติหลัก:
+
+| Module | Description |
+|---|---|
+| Dashboard | แสดงภาพรวมและสถิติการตรวจจับ |
+| Live Monitoring | แสดงผล Traffic Replay และ Detection Results |
+| Incident Management | ค้นหา กรอง และดูรายละเอียดเหตุการณ์ |
+| Notifications | ตรวจสอบสถานะการแจ้งเตือน LINE / Email |
+| Model Training | แสดงผลการประเมินโมเดล |
+| Settings | ตั้งค่าระบบและการแจ้งเตือน |
+| Profile | จัดการข้อมูลบัญชีผู้ดูแลระบบ |
+
+---
+
+## Technology Stack
+
+| Category | Technology |
+|---|---|
+| Programming Language | Python |
+| Web Framework | Flask |
+| Machine Learning | Scikit-learn |
+| Data Processing | Pandas, NumPy |
+| Imbalanced Learning | Imbalanced-learn (SMOTE) |
+| Database | SQLite |
+| Visualization | Chart.js, Matplotlib, Seaborn |
+| Notification | LINE Messaging API, SMTP Email |
+| Frontend | HTML, CSS, JavaScript, Jinja2 |
+
+---
+
+## Project Structure
+
+```text
+hybrid-ids/
+│
+├── app.py
+├── config.py
+├── hybrid_engine.py
+├── main_train.py
+├── requirements.txt
+│
+├── app/
+│   ├── __init__.py
+│   └── dashboard.py
+│
+├── src/
+│   ├── preprocessing.py
+│   ├── feature_selection.py
+│   ├── train_rf.py
+│   ├── train_if.py
+│   ├── evaluation.py
+│   ├── leave_one_attack_out.py
+│   └── ...
+│
+├── models/
+│   ├── plots/
+│   ├── test_metrics.json
+│   ├── ablation_results.csv
+│   ├── leave_one_attack_out_results_mc.csv
+│   └── ...
+│
+├── templates/
+├── static/
+├── requirements.txt
+└── README.md
 ```
 
-## 3. การติดตั้ง
+หมายเหตุ: ไฟล์ Dataset, Database, Environment Secrets และ Trained Model Artifacts ไม่ได้รวมอยู่ใน Repository
 
-ต้องใช้ Python 3.x (ระบุเวอร์ชันที่ใช้จริง: ____ ตรวจด้วย `python --version`) บน Windows PowerShell
+---
+
+## Installation and Setup
+
+### Requirements
+
+- Windows / Linux
+- Python 3.x compatible with the pinned dependencies
+- pip
+
+### 1. Clone Repository
+
+```bash
+git clone https://github.com/TanatThanauthit/hybrid-ids.git
+cd hybrid-ids
+```
+
+### 2. Create Virtual Environment
+
+Windows PowerShell:
 
 ```powershell
-cd D:\hybrid-ids
-python -m pip install -r requirements.txt
+python -m venv venv
+.\venv\Scripts\Activate.ps1
 ```
 
-> ไฟล์โมเดล `.pkl` ผูกกับเวอร์ชันของ scikit-learn ที่ใช้ฝึก ควรติดตั้งเวอร์ชันตาม `requirements.txt` เมื่อใช้ไฟล์โมเดลที่ส่งมาพร้อมโปรเจกต์
-
-### 3.1 เตรียมข้อมูล
-
-ดาวน์โหลด CICIDS2017 (ไฟล์ CSV แบบ MachineLearningCVE) วางไว้ในโฟลเดอร์ `data\`
-
-### 3.2 ตั้งค่า `.env`
-
-สร้างไฟล์ `.env` ที่โฟลเดอร์หลัก (ดูตัวอย่างชื่อตัวแปรใน `.env.example` และห้ามใส่ค่าจริงในตัวอย่าง)
-
-| ตัวแปร | ความหมาย | ค่าเริ่มต้น |
-|---|---|---|
-| `FLASK_SECRET_KEY` | กุญแจเซ็น session (ควรยาว ≥ 32 ตัวอักษร สร้างด้วย `python -c "import secrets; print(secrets.token_hex(32))"`) | สุ่มใหม่ทุกครั้งที่เริ่ม (session เดิมหลุด) |
-| `NIDS_ADMIN_PASSWORD` | รหัสผ่านแอดมินคนแรก (≥ 8 ตัวอักษร) ใช้เฉพาะตอนฐานข้อมูลยังไม่มีแอดมิน | สุ่มและแสดงครั้งเดียวในหน้าต่างคำสั่ง |
-| `NIDS_DB_PATH` | ที่อยู่ไฟล์ฐานข้อมูล SQLite | `nids.db` ในโฟลเดอร์หลัก |
-| `LINE_CHANNEL_ACCESS_TOKEN`, `LINE_USER_ID` | LINE Messaging API (ถ้าไม่ตั้ง จะไม่ส่ง LINE) | — |
-| `LINE_COOLDOWN_SEC` | ชนิดโจมตีเดียวกันส่ง LINE ซ้ำได้ไม่เกิน 1 ข้อความต่อช่วงนี้ (0 = ไม่จำกัด) | `60` |
-| `LINE_MAX_PER_DAY` | เพดานข้อความ LINE ต่อวัน (0 = ไม่จำกัด) | `10` |
-| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USE_SSL` | เซิร์ฟเวอร์ส่งอีเมล | `smtp.gmail.com`, `587`, `0` |
-| `SMTP_USER`, `SMTP_PASSWORD`, `EMAIL_FROM` | บัญชีผู้ส่ง (จำเป็นต่อการยืนยันอีเมลและรีเซ็ตรหัสผ่าน) | — |
-| `EMAIL_TO` | ผู้รับอีเมลแจ้งเตือนเหตุการณ์ High (คั่นหลายคนด้วย `,`) | — |
-| `EMAIL_COOLDOWN_SEC` | ชนิดโจมตีเดียวกันส่งอีเมลซ้ำได้ไม่เกิน 1 ฉบับต่อช่วงนี้ | `60` |
-| `APP_BASE_URL` | ที่อยู่เว็บที่ใช้สร้างลิงก์ในอีเมล (ถ้าเปิดจากเครื่องอื่น) | ใช้ได้เฉพาะ localhost |
-| `SESSION_COOKIE_SECURE`, `SESSION_LIFETIME_HOURS` | ตั้ง `1` เมื่อใช้ HTTPS · อายุ session | `0`, `8` |
-| `FLASK_HOST`, `FLASK_PORT`, `FLASK_DEBUG` | ที่อยู่/พอร์ต/โหมดดีบัก (ปฏิเสธการเริ่มถ้าเปิดดีบักร่วมกับ host ที่ไม่ใช่ localhost) | `127.0.0.1`, `5000`, `0` |
-
-### 3.3 (ทางเลือก) ใช้งานออฟไลน์
+### 3. Install Dependencies
 
 ```powershell
-python vendor_assets.py
+python -m pip install --upgrade pip
+pip install -r requirements.txt
 ```
 
-ดาวน์โหลด Chart.js และฟอนต์ไว้ใน `static\vendor\` และ `static\fonts\` ระบบจะใช้ไฟล์ในเครื่องแทน CDN อัตโนมัติ (ถ้าไม่รัน ระบบใช้ CDN)
+### 4. Configure Environment Variables
 
-## 4. ฝึกโมเดล
+สร้างไฟล์ `.env` ในโฟลเดอร์หลัก และกำหนดค่าที่จำเป็น
+
+```env
+FLASK_SECRET_KEY=replace_with_a_secure_random_secret
+NIDS_ADMIN_PASSWORD=replace_with_a_strong_password
+
+LINE_CHANNEL_ACCESS_TOKEN=
+LINE_USER_ID=
+
+SMTP_HOST=smtp.gmail.com
+SMTP_PORT=587
+SMTP_USE_SSL=0
+SMTP_USER=
+SMTP_PASSWORD=
+EMAIL_FROM=
+EMAIL_TO=
+```
+
+สร้าง Secret Key ด้วยคำสั่ง:
+
+```powershell
+python -c "import secrets; print(secrets.token_hex(32))"
+```
+
+นำค่าที่ได้ไปใส่ใน `FLASK_SECRET_KEY` ห้ามเผยแพร่ไฟล์ `.env` หรือ Token จริงบน GitHub
+
+### 5. Prepare Model Artifacts
+
+หากต้องการฝึกโมเดลใหม่ ต้องเตรียมไฟล์ CICIDS2017 CSV ไว้ในโฟลเดอร์ `data/` ก่อน
+
+จากนั้นรัน:
 
 ```powershell
 python main_train.py
 ```
 
-ขั้นตอน: โหลดและทำความสะอาดข้อมูล (ตัดคอลัมน์ที่เสี่ยงต่อการรั่วไหล, ลบ NaN/inf และแถวซ้ำ) → แบ่ง Train/Validation/Test 60:20:20 แบบ stratified → เลือก Top-20 คุณลักษณะจากชุด Train → SMOTE เฉพาะ Train → ฝึก RF แบบ multi-class → ฝึก IF เฉพาะทราฟฟิกปกติ และเลือกค่า contamination จาก Validation (ค่ามากที่สุดที่ Hybrid FPR ไม่เกินงบใน `config.py`) → ประเมินบน Test set
+ระบบจะสร้าง Model Artifacts และไฟล์ผลการประเมินไว้ใน `models/`
 
-ผลลัพธ์ในโฟลเดอร์ `models\`: `rf_model.pkl`, `if_model.pkl`, `selected_features.pkl`, `test_split.pkl`, `test_metrics.json`, `if_contamination.json` และลงทะเบียนผลในตาราง `models` ของฐานข้อมูล
-
-ปรับเฉพาะ IF โดยไม่ฝึก RF ใหม่: `python -m src.refit_if --dry-run` (ดูตาราง) หรือ `python -m src.refit_if --budget 0.01`
-
-## 5. เริ่มใช้งานเว็บแดชบอร์ด
+### 6. Run Web Application
 
 ```powershell
 python app.py
 ```
 
-เปิด <http://127.0.0.1:5000> เข้าสู่ระบบด้วยอีเมล `admin@nids.local` (ครั้งแรกที่เริ่ม ระบบสร้างบัญชีนี้ และแสดงรหัสผ่านที่สุ่มให้ครั้งเดียวในหน้าต่างคำสั่ง หรือใช้ค่าจาก `NIDS_ADMIN_PASSWORD`) แล้วเปลี่ยนรหัสผ่านที่หน้าโปรไฟล์
+เปิดเว็บเบราว์เซอร์ที่:
 
-ตอนเริ่มระบบจะแสดงสถานะ (banner): โมเดลและข้อมูล Replay พร้อมหรือไม่, LINE/อีเมลตั้งค่าแล้วหรือไม่, ค่าขีดจำกัดการส่ง, และคำเตือนด้านความปลอดภัย (เช่น ยังไม่ตั้ง `FLASK_SECRET_KEY` หรือยังใช้รหัสผ่านเริ่มต้น `admin1234`)
+```text
+http://127.0.0.1:5000
+```
 
-### หน้าเว็บ
+ระบบจะสร้างบัญชี Administrator เริ่มต้นตามการตั้งค่าใน `.env` หรือสร้างรหัสผ่านสุ่มและแสดงใน Terminal เมื่อยังไม่มีบัญชีผู้ดูแลระบบ
 
-| หน้า | หน้าที่ |
+---
+
+## Research Reproducibility
+
+สคริปต์สำหรับทำซ้ำการทดลอง:
+
+| Script | Purpose |
 |---|---|
-| ภาพรวมระบบ | ตัวเลขสะสมจากฐานข้อมูล กราฟทราฟฟิกตามผลการจำแนก สัดส่วนผลการตรวจจับ |
-| ทราฟฟิกสด | โฟลว์ที่ผ่านการตรวจจับ ค่า RF/IF score เวลาตอบสนอง และบันทึกการทำงานของ Detection Engine |
-| บันทึกเหตุการณ์ | กรอง/ค้นหา/แบ่งหน้าจากเซิร์ฟเวอร์ ดูรายละเอียดและคำแนะนำรับมือ 14 ชนิด ส่งออก CSV ตามตัวกรอง |
-| ประวัติแจ้งเตือน | แยกตาม LINE/Email พร้อมสถานะการส่งและปุ่มส่งซ้ำ |
-| ฝึกโมเดล | การตั้งค่าที่ใช้ฝึกและผลบน Test set (อ่านจากไฟล์ผลจริง; การฝึกทำด้วยคำสั่ง `main_train.py`) |
-| ตั้งค่า / โปรไฟล์ | สถานะ LINE/อีเมลและขีดจำกัด, ความเร็วทราฟฟิกจำลอง, จัดการบัญชี (สร้างบัญชีใหม่ต้องยืนยันอีเมล, เปลี่ยนอีเมลต้องยืนยันที่อีเมลใหม่) |
+| `main_train.py` | Train final RF and IF models |
+| `src/leave_one_attack_out.py` | Leave-One-Attack-Out evaluation |
+| `src/ablation_study.py` | Compare RF, IF and Hybrid |
+| `src/compare_smote.py` | SMOTE comparison |
+| `src/feature_count_ablation.py` | Feature count analysis |
+| `src/evaluate_metrics.py` | Model evaluation |
+| `src/plot_comparison.py` | Generate evaluation plots |
+| `src/benchmark_e2e.py` | End-to-end latency benchmark |
+| `src/benchmark_line.py` | LINE notification latency |
 
-### การแจ้งเตือน
+รันการทดลองจาก Root Directory ด้วยรูปแบบ:
 
-แจ้งเฉพาะเหตุการณ์ระดับ **High** ทั้ง LINE และอีเมล ชนิดการโจมตีเดียวกันส่งซ้ำไม่เกิน 1 ครั้งต่อ 60 วินาที (ปรับได้ใน `.env`) และ LINE มีเพดานต่อวัน เหตุการณ์ที่ถูกข้ามยังบันทึกลงฐานข้อมูลตามปกติ ตัวนับเก็บในหน่วยความจำ รีสตาร์ทแล้วเริ่มใหม่
+```powershell
+python -m src.leave_one_attack_out --rf multiclass
+```
 
-## 6. REST API (ต้องเข้าสู่ระบบ)
+โปรดตรวจสอบพารามิเตอร์และคำอธิบายในแต่ละสคริปต์ก่อนรันการทดลอง
 
-| เส้นทาง | หน้าที่ |
-|---|---|
-| `POST /api/simulate_traffic` | เล่นซ้ำ 1 flow → ตรวจจับ → บันทึกเหตุการณ์ → แจ้งเตือน (ตอบ 503 ถ้าไม่มีโมเดลหรือข้อมูล Replay, 500 ถ้าทำนายล้มเหลว) |
-| `GET /api/stats`, `GET /api/latency` | สถิติสะสมและเวลาประมวลผลจาก `latency_logs` |
-| `GET /api/logs?page=&per_page=&from=&to=&type=&risk=&q=` | รายการเหตุการณ์แบบแบ่งหน้า/กรอง (ไม่ระบุ `page` = 50 รายการล่าสุดเป็น array) |
-| `GET /api/incidents/<id>` | รายละเอียดเหตุการณ์และคำแนะนำรับมือ |
-| `GET /api/incidents/export/csv` | ส่งออก CSV (รับตัวกรองชุดเดียวกับ `/api/logs`) |
-| `GET /api/notifications?page=&per_page=&channel=` | ประวัติแจ้งเตือน (`channel` = `line` หรือ `email`) |
-| `POST /api/notifications/resend/<id>` | ส่งซ้ำรายการที่ล้มเหลว (ข้ามขีดจำกัดความถี่) |
-| `GET /api/system/info` | ข้อมูลจริงของระบบ: วันที่ฝึก, ผล Test, contamination, สถานะแจ้งเตือน (ไม่มีโทเคน) |
-| `POST /api/incidents/purge` | ลบเหตุการณ์ที่เก่ากว่า 90 วัน |
+---
 
-ส่วนที่ไม่ต้องเข้าสู่ระบบ: `/login`, `/forgot-password`, `/reset-password/<token>`, `/verify-email-change/<token>` และลิงก์ยืนยันอีเมลของบัญชีใหม่
+## Limitations
 
-## 7. ความปลอดภัย
+- ระบบใช้ CICIDS2017 Dataset เพียงชุดเดียว
+- ระบบทำ Traffic Replay จาก Test Set ไม่ได้จับแพ็กเก็ตจาก Network Interface จริง
+- ยังไม่มี Cross-validation
+- RF Confidence ยังไม่ได้ผ่าน Probability Calibration
+- ประสิทธิภาพการตรวจจับ Unknown Attacks แตกต่างกันตามประเภทและจำนวนตัวอย่างของแต่ละคลาส
+- ผล Latency เป็นการทดสอบบน localhost แบบ Sequential Requests
+- ระบบเป็น Research Prototype ไม่ใช่ Production-grade NIDS
+- ยังไม่มี Automatic IP Blocking
 
-รหัสผ่านเก็บแบบแฮช · session cookie เป็น HttpOnly + SameSite=Lax (อายุ 8 ชั่วโมง) · คำขอ POST/PUT/DELETE ต้องมาจากเว็บเดียวกัน (ตรวจ Origin/Referer) · จำกัดการเดารหัสผ่าน (ผิดเกิน 5 ครั้งต่อ IP+อีเมล หรือ 30 ครั้งต่อ IP ภายใน 10 นาที ถูกล็อก 10 นาที) · ลิงก์ยืนยัน/รีเซ็ตเก็บเฉพาะแฮชของโทเคน ใช้ได้ครั้งเดียวและมีวันหมดอายุ · เปลี่ยนรหัสผ่านหรืออีเมลแล้ว session เดิมจะหมดอายุ
+การนำไปใช้งานจริงควรผ่านการทดสอบด้านความปลอดภัย ประสิทธิภาพ และความน่าเชื่อถือเพิ่มเติม
 
-ข้อจำกัด: ผู้ใช้บทบาทเดียว (Administrator) · ไม่มี MFA และ audit log · ใช้เซิร์ฟเวอร์พัฒนาของ Flask และ HTTP · ตัวจำกัดการล็อกอินเก็บในหน่วยความจำ · ยังไม่ได้ทดสอบเจาะระบบโดยผู้เชี่ยวชาญ
+---
 
-## 8. การทำซ้ำผลการทดลอง
+## Security Notes
 
-รันจากโฟลเดอร์หลักด้วย `python -m src.<ชื่อสคริปต์>` (ผลบันทึกใน `models\`)
+- ห้าม Commit `.env`, Database, Passwords หรือ API Tokens
+- ใช้ Secret Key ที่มีความปลอดภัย
+- เปลี่ยนรหัสผ่าน Administrator เริ่มต้น
+- ตรวจสอบการตั้งค่า LINE และ SMTP ก่อนเปิดใช้งานการแจ้งเตือน
+- ควรแยก Database สำหรับการทดสอบ Benchmark ออกจาก Database ที่ใช้งานจริง
 
-| สคริปต์ | วัตถุประสงค์ | ไฟล์ผล |
-|---|---|---|
-| `ablation_study` | เปรียบเทียบ RF / IF / Hybrid (RF→IF) และแบบ IF→RF, เวลาต่อ flow | `ablation_results.csv`, `ablation_per_class.csv` |
-| `leave_one_attack_out --rf multiclass` | **ผลหลัก:** ประเมิน Unknown Attack แบบ Leave-One-Attack-Out ด้วย RF หลายคลาส + SMOTE ต่อคลาส (ตรงกับระบบที่ใช้งาน) และกวาดค่า contamination | `leave_one_attack_out_results_mc.csv`, `leave_one_attack_out_sweep_mc.csv` |
-| `leave_one_attack_out [--k N]` | การวิเคราะห์ความไว: RF แบบสองคลาส (ไม่ระบุ `--rf`) เปลี่ยนจำนวนคุณลักษณะด้วย `--k` | `leave_one_attack_out_results.csv`, `..._k20.csv`, `..._k40.csv`, `..._sweep*.csv` |
-| `compare_smote` | เปรียบเทียบผลเมื่อมี/ไม่มี SMOTE | `smote_comparison*.csv` |
-| `feature_count_ablation [--ks 20,40,76]` | ผลเมื่อเปลี่ยนจำนวนคุณลักษณะ | `feature_count_ablation*.csv` |
-| `leakage_check`, `duplicate_conflict_check`, `feature_conflict_compare` | ตรวจแถวซ้ำ ป้ายขัดแย้ง และความมั่นใจ | `*.json` |
-| `preprocessing_class_counts`, `port_dedup_effect` | จำนวนแถวต่อคลาสในแต่ละขั้นเตรียมข้อมูล, ผลของการตัดพอร์ตต่อการลบแถวซ้ำ | `*.csv` |
-| `diagnose_if` | วินิจฉัย IF หลายรูปแบบ (ฝึกบน Train เลือกบน Validation) | `if_diagnosis*.csv` |
-| `evaluate_metrics`, `plot_comparison` | กราฟ Confusion Matrix / ROC / PR และกราฟ LOAO | `plots\*.png` |
-| `benchmark_e2e --email <อีเมล> --n 2000` | วัดเวลาตอบสนอง end-to-end ผ่าน HTTP (ต้องเปิด `app.py` ไว้) | `e2e_benchmark_*.csv` |
-| `benchmark_line --n 10` | วัดเวลาเรียก LINE push จริง (ส่งข้อความจริง นับเข้าโควตา) | `line_latency.csv` |
+---
 
-> **คำเตือน benchmark:** `benchmark_e2e` ทำให้ระบบเขียนข้อมูลลงฐานข้อมูลและอาจส่ง LINE/อีเมลจริงจำนวนมาก ควรรันเซิร์ฟเวอร์กับฐานข้อมูลแยก (`$env:NIDS_DB_PATH = "D:\hybrid-ids\nids_bench.db"`) และตั้ง `LINE_CHANNEL_ACCESS_TOKEN`, `LINE_USER_ID`, `EMAIL_TO` เป็นค่าว่างระหว่างวัด
+## Authors
 
-## 9. ผลหลัก (ณ การเทรนและการวัดครั้งล่าสุด)
+**ธนัช ทานอุทิศ · อังคณา กันจินะ**
 
-ตัวเลขด้านล่างอ่านมาจากไฟล์ผลในโฟลเดอร์ `models\` หากฝึกโมเดลหรือรันการทดลองใหม่ ให้ใช้ค่าจากไฟล์ผลล่าสุดแทน
+Information Technology Program  
+University of Phayao
 
-| รายการ | ผล | ที่มา |
-|---|---|---|
-| ข้อมูลหลังทำความสะอาด | 2,233,164 แถว (จาก 2,830,743) · Train/Val/Test = 1,339,898 / 446,633 / 446,633 | `preprocessing_class_counts.csv` |
-| Test: Random Forest | Precision 0.9928 · Recall 0.9919 · FPR 0.0013 | `test_metrics.json` |
-| Test: Hybrid (RF → IF) | Precision 0.9493 · Recall 0.9919 · FPR 0.0094 (IF ไม่เพิ่ม TP บน Test, เพิ่ม FP 3,081) | `test_metrics.json`, `ablation_results.csv` |
-| contamination ของ IF | 0.008 (เลือกจาก Validation ภายใต้งบ Hybrid FPR ≤ 1%) | `if_contamination.json` |
-| Unknown Attack (LOAO, 14 คลาส, RF หลายคลาส, k=20, contamination 0.008) | Detection Rate เฉลี่ย RF 0.3386 → Hybrid 0.4406 (Gain +0.1020) · Hybrid FPR เฉลี่ย 0.0087 · Gain ร้อยละ 91.4 มาจาก Heartbleed (+1.000) และ Infiltration (+0.3056) | `leave_one_attack_out_results_mc.csv` |
-| Unknown Attack (การวิเคราะห์ความไว: RF สองคลาส, k=20) | RF 0.3587 → Hybrid 0.4588 (Gain +0.1001) · Hybrid FPR เฉลี่ย 0.0095 | `leave_one_attack_out_results_k20.csv` |
-| เวลาตอบสนอง (2,000 คำขอ, localhost, ปิด LINE) | ประมวลผลโมเดลเฉลี่ย 3.76 ms · E2E ฝั่งผู้เรียกเฉลี่ย 25.52 ms (p95 34.64, สูงสุด 71.70) | `e2e_benchmark_summary.csv` |
-| เวลาเรียก LINE (n = 10) | เฉลี่ย 450.6 ms (สูงสุด 646.1) | `line_latency.csv` |
+---
 
-## 10. ข้อจำกัดสำคัญ
+## License
 
-- ใช้ชุดข้อมูลเดียว (CICIDS2017) และแบ่งข้อมูลครั้งเดียว ไม่มี cross-validation
-- ระบบเล่นซ้ำชุดทดสอบ ไม่ได้ดักจับแพ็กเก็ตจริง และการเล่นซ้ำขับด้วยเบราว์เซอร์ (ไม่เปิดหน้าเว็บ = ไม่มีการตรวจจับ)
-- แถว Test ร้อยละ 13.44 มีเวกเตอร์คุณลักษณะ (20 ตัว) ซ้ำกับชุดฝึก และชุดฝึกมีป้ายขัดแย้งร้อยละ 3.09 ของแถว
-- ค่าความมั่นใจของ RF ไม่ได้สอบเทียบ (ฝึกบนข้อมูลที่ผ่าน SMOTE) ไม่ควรตีความเป็นความน่าจะเป็นจริง
-- ผล Unknown Attack ไวต่อคลาสที่มีตัวอย่างน้อยมาก (Heartbleed 11, Infiltration 36, SQL Injection 21 ตัวอย่าง) โดย Gain ของ IF ร้อยละ 91.4 มาจาก Heartbleed และ Infiltration สองคลาส; Hybrid ตรวจพบได้ตั้งแต่ร้อยละ 50 ขึ้นไปเพียง 6 จาก 14 คลาส และต่ำกว่าร้อยละ 10 ใน 5 คลาส (PortScan, Bot, SQL Injection, FTP-Patator, SSH-Patator)
-- ผลหลักของ LOAO ใช้ RF หลายคลาส + SMOTE ต่อคลาส ซึ่งตรงกับระบบที่ใช้งาน ส่วนผลจาก RF สองคลาส (และผลเสริมที่ k=40 ซึ่งรันด้วย RF สองคลาส) เป็นการวิเคราะห์ความไว ไม่ควรนำไปเทียบตรงกับผลหลัก
-- การทดสอบเวลาตอบสนองทำบนเครื่องเดียว ส่งทีละคำขอ ไม่ใช่การวัดปริมาณงานสูงสุด และ flow ระดับ High ส่ง LINE แบบรอผลในคำขอเดียวกัน (กรณีเลวร้ายสุดตาม timeout 5 วินาที)
-- ยังไม่มี retry ของการแจ้งเตือนอัตโนมัติ และคิวอีเมลไม่จำกัดขนาด
-
-รายละเอียดเพิ่มเติมอยู่ในบทที่ 5 ของรายงาน
-
-## 11. การแก้ปัญหาเบื้องต้น
-
-| อาการ | วิธีแก้ |
-|---|---|
-| `ล็อกอินผิดหลายครั้งเกินไป` (429) | รอ 10 นาทีหรือรีสตาร์ท `app.py` |
-| ล็อกอินไม่ได้ (401) | ตรวจบรรทัด `Database:` ใน banner ว่าเป็นไฟล์ที่ต้องการ (อาจมีตัวแปร `NIDS_DB_PATH` ค้างอยู่ในหน้าต่าง PowerShell) |
-| ลืมรหัสผ่านและอีเมลรีเซ็ตใช้ไม่ได้ | ตั้งรหัสใหม่ผ่านฐานข้อมูลโดยตรง (ต้องหยุดเซิร์ฟเวอร์ก่อน) ด้วยคำสั่งที่พิมพ์รหัสแบบไม่แสดงบนจอ: `python -c "import sqlite3, getpass; from werkzeug.security import generate_password_hash as g; pw = getpass.getpass('New password (min 8): '); assert len(pw) >= 8; c = sqlite3.connect('nids.db'); n = c.execute('UPDATE admins SET password_hash=?, session_version=session_version+1 WHERE email=?', (g(pw), 'admin@nids.local')).rowcount; c.commit(); print('updated rows:', n)"` |
-| หน้าฝึกโมเดลแสดง — | ไม่พบ `models\test_metrics.json` หรือ `leave_one_attack_out_results.csv` ให้รัน `main_train.py` / `src.leave_one_attack_out` |
-| `/api/simulate_traffic` ตอบ 503 | ไม่พบโมเดล (`rf_model.pkl`, `if_model.pkl`) หรือ `test_split.pkl` ให้รัน `main_train.py` |
-| กราฟหรือฟอนต์ไม่ขึ้นเมื่อออฟไลน์ | รัน `python vendor_assets.py` ขณะต่ออินเทอร์เน็ต |
-| หน้าเว็บแสดงแบบเก่า | กด Ctrl+F5 |
-| ข้อผิดพลาดตอนโหลดโมเดล (เวอร์ชัน scikit-learn) | ติดตั้งไลบรารีตาม `requirements.txt` หรือฝึกโมเดลใหม่ด้วย `python main_train.py` |
+No license has been specified yet. All rights are reserved by the authors unless a license is added to this repository.
