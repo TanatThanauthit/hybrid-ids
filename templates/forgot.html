@@ -1,0 +1,48 @@
+{% extends "base_auth.html" %}
+{% block title %}ลืมรหัสผ่าน{% endblock %}
+{% block auth_form %}
+        <div class="form-box" id="pgForgot">
+          <h2>ลืมรหัสผ่าน</h2>
+          <p class="sub">กรอกอีเมลที่ใช้สมัคร ระบบจะส่งลิงก์ตั้งรหัสผ่านใหม่ไปให้</p>
+
+          <div id="forgotMsg" style="display:none; margin-bottom: 15px; font-size: 14px; font-weight: 500;"></div>
+
+          <div class="field">
+            <label for="fgEmail">อีเมล</label>
+            <input id="fgEmail" type="email" placeholder="you@org.ac.th" autocomplete="username" autofocus>
+          </div>
+          <button class="btn block" id="btnForgot" type="button">ส่งลิงก์ตั้งรหัสผ่าน</button>
+          <div class="form-links">
+            <a href="{{ url_for('login') }}">กลับไปหน้าเข้าสู่ระบบ</a>
+          </div>
+        </div>
+
+<script>
+  document.getElementById('btnForgot').onclick = async function() {
+    const email = document.getElementById('fgEmail').value.trim();
+    const msg = document.getElementById('forgotMsg');
+    const btn = document.getElementById('btnForgot');
+    const show = (text, ok) => { msg.textContent = text; msg.style.color = ok ? '#1B7F3B' : '#C8102E'; msg.style.display = 'block'; };
+
+    msg.style.display = 'none';
+    if (!email) { show('กรุณากรอกอีเมล', false); return; }
+
+    const originalText = btn.textContent;
+    btn.textContent = 'กำลังส่ง...';
+    btn.disabled = true;
+    try {
+      const res = await fetch('/forgot-password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email })
+      });
+      const data = await res.json();
+      show(data.message || data.error || 'เกิดข้อผิดพลาด', res.ok && data.success);
+    } catch (err) {
+      show('ไม่สามารถเชื่อมต่อกับเซิร์ฟเวอร์ได้', false);
+    }
+    btn.disabled = false;
+    btn.textContent = originalText;
+  };
+</script>
+{% endblock %}

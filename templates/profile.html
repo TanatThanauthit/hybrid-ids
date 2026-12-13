@@ -1,0 +1,30 @@
+{% extends "base_app.html" %}
+{% block title %}โปรไฟล์{% endblock %}
+{% block content %}
+        <!-- PROFILE VIEW -->
+        <section class="view on" id="vProf">
+          <div class="vh"><div><h1>โปรไฟล์</h1><p>ข้อมูลบัญชีผู้ดูแลระบบ</p></div></div>
+          <div class="grid-2">
+            <div class="card"><div class="card-h"><h3>ข้อมูลบัญชี</h3></div><div class="card-b">
+              <div style="display:flex;align-items:center;gap:16px;margin-bottom:22px">
+                <div class="avatar" style="width:62px;height:62px;font-size:22px">{{ (admin.username or 'admin')[:2] | upper }}</div>
+                <div><div style="font-size:17px;font-weight:500">{{ admin.username }}</div><div style="color:var(--muted);font-size:13px">ผู้ดูแลระบบ</div></div>
+              </div>
+              <div class="field"><label>ชื่อผู้ใช้งาน</label><input id="pfUsername" value="{{ admin.username }}"></div>
+              <div class="field"><label>อีเมล</label><input id="pfEmail" value="{{ admin.email }}">
+                {% if admin.pending_email %}<div class="hint" style="margin-top:8px">รอยืนยันการเปลี่ยนอีเมลเป็น <b>{{ admin.pending_email }}</b> · เปิดลิงก์ในอีเมลใหม่เพื่อยืนยัน (ใช้ได้ 60 นาที) ระหว่างนี้ยังเข้าสู่ระบบด้วยอีเมลเดิมได้ ถ้าลิงก์หมดอายุให้กดบันทึกข้อมูลอีกครั้ง</div>{% endif %}
+              </div>
+              <div class="field"><label>LINE User ID ที่รับแจ้งเตือน (ตั้งค่าที่ไฟล์ .env เท่านั้น)</label><input id="pfLineId" value="—" readonly></div>
+              <!-- เปลี่ยน onclick เดิม เป็น id="btnSaveProfile" -->
+              <button class="btn" id="btnSaveProfile">บันทึกข้อมูล</button>
+            </div></div>
+            <div class="card"><div class="card-h"><h3>เปลี่ยนรหัสผ่าน</h3></div><div class="card-b">
+              <div class="field"><label>รหัสผ่านปัจจุบัน</label><input type="password" id="pfOldPass" placeholder="••••••••"></div>
+              <div class="field"><label>รหัสผ่านใหม่</label><input type="password" id="pfNewPass" placeholder="อย่างน้อย 8 ตัวอักษร"></div>
+              <div class="field"><label>ยืนยันรหัสผ่านใหม่</label><input type="password" id="pfConfirmPass" placeholder="พิมพ์อีกครั้ง"></div>
+              <!-- เปลี่ยน onclick เดิม เป็น id="btnChangePassword" -->
+              <button class="btn" id="btnChangePassword">เปลี่ยนรหัสผ่าน</button>
+            </div></div>
+          </div>
+        </section>
+{% endblock %}

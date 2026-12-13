@@ -1,0 +1,45 @@
+{
+  "selected": {
+    "n_features": 20,
+    "train_rows": 1339898,
+    "unique_vectors": 1191849,
+    "vectors_appearing_more_than_once": 32346,
+    "vectors_conflicting_attack_vs_normal": 851,
+    "conflicting_share_of_repeated_vectors": 0.026309280900265877,
+    "rows_in_conflicting_vectors": 41372,
+    "rows_in_conflicting_vectors_share": 0.0308769772027423,
+    "test_rows_with_copy_in_train": 60038,
+    "test_rows_with_copy_in_train_share": 0.13442356476122455,
+    "test_rows_copy_mixed": 13625,
+    "test_rows_copy_contradicting": 255,
+    "top_conflicting_label_sets": {
+      "BENIGN | DoS Hulk": 541,
+      "BENIGN | Bot": 74,
+      "BENIGN | SSH-Patator": 55,
+      "BENIGN | DoS GoldenEye": 45,
+      "BENIGN | PortScan": 40,
+      "BENIGN | SSH-Patator | Web Attack - Brute Force": 32
+    }
+  },
+  "all_features": {
+    "n_features": 76,
+    "train_rows": 1339898,
+    "unique_vectors": 1339800,
+    "vectors_appearing_more_than_once": 98,
+    "vectors_conflicting_attack_vs_normal": 98,
+    "conflicting_share_of_repeated_vectors": 1.0,
+    "rows_in_conflicting_vectors": 196,
+    "rows_in_conflicting_vectors_share": 0.00014627979144681162,
+    "test_rows_with_copy_in_train": 61,
+    "test_rows_with_copy_in_train_share": 0.00013657745845022646,
+    "test_rows_copy_mixed": 0,
+    "test_rows_copy_contradicting": 61,
+    "top_conflicting_label_sets": {
+      "BENIGN | DoS Hulk": 48,
+      "BENIGN | PortScan": 40,
+      "BENIGN | Bot": 8,
+      "BENIGN | DoS slowloris": 1,
+      "BENIGN | DDoS": 1
+    }
+  }
+}

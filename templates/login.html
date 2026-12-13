@@ -1,0 +1,77 @@
+{% extends "base_auth.html" %}
+{% block title %}เข้าสู่ระบบ{% endblock %}
+{% block auth_form %}
+        <div class="form-box" id="pgLogin">
+          <h2>เข้าสู่ระบบ</h2>
+          <p class="sub">ระบบนี้เปิดให้เฉพาะผู้ดูแลระบบเท่านั้น</p>
+
+          <!-- กล่องแจ้งผล: สีแดง = ผิดพลาด, สีส้ม = บัญชียังไม่ได้ยืนยันอีเมล (HTTP 403) -->
+          <div class="err" id="loginErr" style="display:none; color: #C8102E; margin-bottom: 15px; font-size: 14px; font-weight: 500;"></div>
+
+          <div class="field">
+            <label for="liEmail">อีเมล</label>
+            <input id="liEmail" type="email" autocomplete="username" autofocus>
+          </div>
+          <div class="field">
+            <label for="liPass">รหัสผ่าน</label>
+            <input id="liPass" type="password" autocomplete="current-password">
+          </div>
+
+          <!-- เปลี่ยน ID หลบแคชเก่า -->
+          <button class="btn block" id="btnLoginForce" type="button">เข้าสู่ระบบ</button>
+
+          <div class="form-links">
+            <a href="{{ url_for('forgot_password') }}">ลืมรหัสผ่าน</a>
+          </div>
+        </div>
+
+<script>
+  // สคริปต์ล็อกอินแบบฝังในหน้าเว็บ ตัดปัญหาเบราว์เซอร์จำไฟล์ app.js ตัวเก่า
+  document.getElementById('btnLoginForce').onclick = async function() {
+    const email = document.getElementById('liEmail').value.trim();
+    const password = document.getElementById('liPass').value;
+    const errBox = document.getElementById('loginErr');
+    const btn = document.getElementById('btnLoginForce');
+
+    errBox.style.display = 'none';
+    errBox.style.color = '#C8102E';
+
+    if (!email || !password) {
+      errBox.textContent = 'กรุณากรอกอีเมลและรหัสผ่านให้ครบถ้วน';
+      errBox.style.display = 'block';
+      return;
+    }
+
+    const originalText = btn.textContent;
+    btn.textContent = 'กำลังเข้าสู่ระบบ...';
+    btn.disabled = true;
+
+    try {
+      // ส่งข้อมูลไปหา Python API
+      const res = await fetch('/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password })
+      });
+      const data = await res.json();
+
+      if (res.ok && data.success) {
+        btn.textContent = 'สำเร็จ! กำลังพาไปหน้าแดชบอร์ด...';
+        setTimeout(() => { location.href = data.redirect || '/dashboard'; }, 800);
+      } else {
+        // 403 = รหัสผ่านถูกแต่ยังไม่ได้ยืนยันอีเมล (ระบบส่งลิงก์ยืนยันให้ใหม่แล้ว) แสดงเป็นสีเตือน ไม่ใช่ข้อผิดพลาด
+        if (res.status === 403) errBox.style.color = '#B4690E';
+        errBox.textContent = data.error || 'อีเมลหรือรหัสผ่านไม่ถูกต้อง';
+        errBox.style.display = 'block';
+        btn.disabled = false;
+        btn.textContent = originalText;
+      }
+    } catch (err) {
+      errBox.textContent = 'ไม่สามารถเชื่อมต่อกับเซิร์ฟเวอร์ได้';
+      errBox.style.display = 'block';
+      btn.disabled = false;
+      btn.textContent = originalText;
+    }
+  };
+</script>
+{% endblock %}

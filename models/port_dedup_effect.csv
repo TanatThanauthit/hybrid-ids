@@ -1,0 +1,16 @@
+﻿Class,AfterNaN,Unique_noPort,Unique_withPort,DistinctPorts,Removed_noPort,PortExplains%
+BENIGN,2271320,1896672,2095057,53788,374648,52.95
+DoS Hulk,230124,172846,172846,1,57278,0.0
+PortScan,158804,1956,90694,1000,156848,56.58
+DDoS,128025,128014,128014,4,11,0.0
+DoS GoldenEye,10293,10286,10286,1,7,0.0
+FTP-Patator,7935,5931,5931,2,2004,0.0
+SSH-Patator,5897,3219,3219,1,2678,0.0
+DoS slowloris,5796,5385,5385,1,411,0.0
+DoS Slowhttptest,5499,5228,5228,1,271,0.0
+Bot,1956,1437,1948,702,519,98.46
+Web Attack - Brute Force,1507,1470,1470,1,37,0.0
+Web Attack - XSS,652,652,652,1,0,
+Infiltration,36,36,36,1,0,
+Web Attack - Sql Injection,21,21,21,1,0,
+Heartbleed,11,11,11,1,0,

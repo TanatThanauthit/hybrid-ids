@@ -1,0 +1,82 @@
+{% extends "base_auth.html" %}
+{% block title %}สร้างบัญชี{% endblock %}
+{% block auth_form %}
+        <div class="form-box" id="pgSignup">
+          <h2>สร้างบัญชี</h2>
+          <p class="sub">กรอกข้อมูลเพื่อสร้างบัญชีผู้ดูแลระบบใหม่ ระบบจะส่งลิงก์ยืนยันไปที่อีเมลนั้น และบัญชีจะเข้าสู่ระบบได้หลังเปิดลิงก์ยืนยัน</p>
+          
+          <div class="err" id="signupErr" style="display:none; color: #C8102E; margin-bottom: 15px; font-size: 14px; font-weight: 500;"></div>
+          
+          <div class="field"><label for="suEmail">อีเมล</label><input id="suEmail" type="email" placeholder="you@org.ac.th" autocomplete="username"></div>
+          <div class="field"><label for="suUsername">ชื่อผู้ใช้งาน</label><input id="suUsername" type="text" placeholder="เช่น noc-thanat"></div>
+          <div class="field"><label for="suPassword">รหัสผ่าน</label><input id="suPassword" type="password" placeholder="อย่างน้อย 8 ตัวอักษร" autocomplete="new-password"></div>
+          <div class="field"><label for="suConfirm">ยืนยันรหัสผ่าน</label><input id="suConfirm" type="password" placeholder="พิมพ์รหัสผ่านอีกครั้ง" autocomplete="new-password"></div>
+          
+          <!-- เปลี่ยน ID ปุ่มใหม่เพื่อหลบการแทรกแซงจากแคชเก่า -->
+          <button class="btn block" id="btnSignupForce" type="button">สร้างบัญชี</button>
+          
+          <div class="form-links">
+            <a href="{{ url_for('login') }}">กลับไปหน้าเข้าสู่ระบบ</a>
+          </div>
+        </div>
+
+<script>
+  // สคริปต์แบบฝังในหน้าเว็บ ตัดปัญหาเบราว์เซอร์จำไฟล์ app.js ตัวเก่า
+  document.getElementById('btnSignupForce').onclick = async function() {
+    const email = document.getElementById('suEmail').value.trim();
+    const username = document.getElementById('suUsername').value.trim();
+    const password = document.getElementById('suPassword').value;
+    const confirm_password = document.getElementById('suConfirm').value;
+    const errBox = document.getElementById('signupErr');
+    const btn = document.getElementById('btnSignupForce');
+
+    errBox.style.display = 'none';
+    errBox.style.color = '#C8102E';
+
+    // เช็คข้อมูลเบื้องต้น
+    if (!email || !username || !password || !confirm_password) {
+      errBox.textContent = 'กรุณากรอกข้อมูลให้ครบทุกช่อง';
+      errBox.style.display = 'block';
+      return;
+    }
+    if (password !== confirm_password) {
+      errBox.textContent = 'รหัสผ่านและการยืนยันรหัสผ่านไม่ตรงกัน';
+      errBox.style.display = 'block';
+      return;
+    }
+
+    const originalText = btn.textContent;
+    btn.textContent = 'กำลังสร้างบัญชี...';
+    btn.disabled = true;
+
+    try {
+      // ส่งข้อมูลไปหา Python API
+      const res = await fetch('/signup', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, username, password, confirm_password })
+      });
+      const data = await res.json();
+
+      if (res.ok && data.success) {
+        // แสดงข้อความจากเซิร์ฟเวอร์ (บัญชีใหม่ต้องยืนยันอีเมลก่อนเข้าสู่ระบบ) แล้วค่อยพากลับ
+        btn.textContent = 'สร้างบัญชีแล้ว';
+        errBox.style.color = '#1B7F3B';
+        errBox.textContent = data.message || 'สร้างบัญชีแล้ว ระบบส่งลิงก์ยืนยันอีเมลให้แล้ว';
+        errBox.style.display = 'block';
+        setTimeout(() => { location.href = data.redirect || '/dashboard'; }, 4000);
+      } else {
+        errBox.textContent = data.error || 'ไม่สามารถสร้างบัญชีได้';
+        errBox.style.display = 'block';
+        btn.disabled = false;
+        btn.textContent = originalText;
+      }
+    } catch (err) {
+      errBox.textContent = 'ไม่สามารถเชื่อมต่อกับเซิร์ฟเวอร์ได้';
+      errBox.style.display = 'block';
+      btn.disabled = false;
+      btn.textContent = originalText;
+    }
+  };
+</script>
+{% endblock %}

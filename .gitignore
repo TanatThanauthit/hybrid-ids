@@ -1,0 +1,64 @@
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+.flask_secret_key
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+
+# Virtual environment
+venv/
+.venv/
+
+# Database
+*.db
+*.sqlite
+*.sqlite3
+db/
+
+# Machine Learning models
+models/*.pkl
+models/*.joblib
+
+# Large datasets
+data/
+*.parquet
+
+# Temporary and logs
+*.log
+*.tmp
+*.bak
+
+# IDE
+.vscode/
+.idea/
+
+# System
+.DS_Store
+Thumbs.db
+
+# Archive
+_archive/
+
+# Raw benchmark
+models/e2e_benchmark_raw.csv
+
+# Environment and database
+.env
+.env.*
+!.env.example
+.flask_secret_key
+*.db
+*.sqlite
+*.sqlite3
+
+# Old application backups
+app_before_*.py
+
+# Local backup files
+*_backup_*.db

@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}เข้าสู่ระบบ{% endblock %} — Hybrid NIDS</title>
+    {# ฟอนต์: ใช้ไฟล์ในเครื่อง (static/fonts จาก vendor_assets.py) ถ้ามี ไม่เช่นนั้นโหลดจาก Google Fonts #}
+    {% if fonts_local %}
+    <link rel="stylesheet" href="{{ asset_url('fonts/fonts.css') }}">
+    {% else %}
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+    {% endif %}
+    <link rel="stylesheet" href="{{ asset_url('css/style.css') }}">
+</head>
+<body>
+
+    <!-- AUTH SECTION -->
+    <div class="auth" id="auth">
+      <div class="auth-art">
+        <div class="mark">
+          <div class="mark-badge">ID</div>
+          <div class="mark-name">Hybrid NIDS<small>เฝ้าระวังเครือข่าย</small></div>
+        </div>
+        <div>
+          <h1>ตรวจจับทั้งการโจมตีที่รู้จัก และที่ยังไม่มีใครเคยเห็น</h1>
+          <p>ทราฟฟิกทุกโฟลว์วิ่งผ่าน Random Forest ก่อน ถ้าผ่านฉลุยจะถูกส่งต่อให้ Isolation Forest ตรวจซ้ำอีกชั้น เมื่อพบภัยระดับสูงระบบจะแจ้งเตือนผ่าน LINE และอีเมลโดยอัตโนมัติ</p>
+          <div class="pipe">
+            <span>Replay CICIDS2017</span><span>Preprocessing</span><span>Random Forest</span><span>Isolation Forest</span><span>Risk Assessment</span><span>LINE + Email Alert</span>
+          </div>
+        </div>
+        <div class="auth-foot">
+          ธนัช ทานอุทิศ · อังคณา กันจินะ<br>
+          สาขาวิชาเทคโนโลยีสารสนเทศ มหาวิทยาลัยพะเยา
+        </div>
+      </div>
+
+      <div class="auth-form">
+        {% block auth_form %}{% endblock %}
+      </div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    {# หน้ากลุ่มนี้ (login/signup/forgot/reset) มีสคริปต์ของตัวเองฝังในหน้าอยู่แล้ว จึงไม่โหลด app.js
+       เพราะ app.js เรียก /api/system/info ซึ่งต้องล็อกอิน ถ้าได้ 401 แล้วพากลับ /login จะวนซ้ำไม่รู้จบ #}
+    {% block extra_script %}{% endblock %}
+</body>
+</html>

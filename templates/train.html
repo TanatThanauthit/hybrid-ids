@@ -1,0 +1,43 @@
+{% extends "base_app.html" %}
+{% block title %}ฝึกโมเดล{% endblock %}
+{% block content %}
+        <!-- MODEL TRAINING INFO VIEW -->
+        <section class="view on" id="vTrain">
+          <div class="vh"><div><h1>ฝึกโมเดล</h1><p>ข้อมูลการฝึกและผลประเมินของโมเดลที่ใช้งานอยู่ (Random Forest + Isolation Forest จากชุดข้อมูล CICIDS2017)</p></div></div>
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-h"><h3>การตั้งค่าที่ใช้ฝึก</h3><span class="tag t-n" id="trainTag">—</span></div>
+              <div class="card-b">
+                <div class="srow"><div class="l">ชุดข้อมูล<small>CICIDS2017 จำนวน 2,830,743 แถว (ก่อนทำความสะอาด) · ลบค่า NaN/inf และแถวซ้ำก่อนฝึก</small></div><span class="mono">CICIDS2017</span></div>
+                <div class="srow"><div class="l">การแบ่งข้อมูล<small>Train / Validation / Test แบบ Stratified · ชุดทดสอบ <span id="trRows">—</span> โฟลว์</small></div><span class="mono">60 : 20 : 20</span></div>
+                <div class="srow"><div class="l">คุณลักษณะ<small>คัดเลือกจากชุด Train เท่านั้น ด้วยความสำคัญจาก Random Forest</small></div><span class="mono" id="trTopK">—</span></div>
+                <div class="srow"><div class="l">จัดการข้อมูลไม่สมดุล<small>SMOTE เฉพาะชุด Train เพิ่มคลาสที่มีน้อยกว่าเป้าหมายต่อคลาส</small></div><span class="mono" id="trSmote">—</span></div>
+                <div class="srow"><div class="l">Random Forest<small>แบบ multi-class ระบุชนิดการโจมตีได้</small></div><span class="mono" id="trRf">—</span></div>
+                <div class="srow"><div class="l">Isolation Forest<small>ฝึกเฉพาะทราฟฟิกปกติ · ค่า contamination เลือกจาก Validation โดย Hybrid FPR ไม่เกิน <span id="trBudget">—</span></small></div><span class="mono" id="trCont">—</span></div>
+                <button class="btn block" id="btnTrain" disabled style="margin-top:16px">การฝึกผ่านหน้าเว็บ ยังไม่เปิดใช้งาน</button>
+                <div class="hint" id="trainLog">ฝึกโมเดลใหม่ด้วยคำสั่ง <b>python main_train.py</b> จากโฟลเดอร์หลักของโปรเจกต์ แล้วรีสตาร์ทเซิร์ฟเวอร์</div>
+              </div>
+            </div>
+            <div class="card">
+              <div class="card-h"><h3>ผลการประเมินโมเดลปัจจุบัน</h3><span class="tag t-n">Test set 20%</span></div>
+              <div class="tw"><table>
+                <thead><tr><th>ตัวชี้วัด</th><th>Random Forest</th><th>Isolation Forest</th><th>Hybrid</th></tr></thead>
+                <tbody class="mono">
+                  <tr><td>Accuracy</td><td data-m="Random Forest|Accuracy">—</td><td data-m="Isolation Forest|Accuracy">—</td><td data-m="Hybrid (RF -> IF)|Accuracy">—</td></tr>
+                  <tr><td>Precision</td><td data-m="Random Forest|Precision">—</td><td data-m="Isolation Forest|Precision">—</td><td data-m="Hybrid (RF -> IF)|Precision">—</td></tr>
+                  <tr><td>Recall</td><td data-m="Random Forest|Recall">—</td><td data-m="Isolation Forest|Recall">—</td><td data-m="Hybrid (RF -> IF)|Recall">—</td></tr>
+                  <tr><td>F1-score</td><td data-m="Random Forest|F1">—</td><td data-m="Isolation Forest|F1">—</td><td data-m="Hybrid (RF -> IF)|F1">—</td></tr>
+                  <tr><td>False Positive Rate</td><td data-m="Random Forest|FPR">—</td><td data-m="Isolation Forest|FPR">—</td><td data-m="Hybrid (RF -> IF)|FPR">—</td></tr>
+                  <tr><td>ROC-AUC</td><td>—</td><td>—</td><td>—</td></tr>
+                  <tr><td>Unknown Attack Detection Rate</td><td data-u="Random Forest">—</td><td data-u="Isolation Forest">—</td><td data-u="Hybrid (RF -> IF)">—</td></tr>
+                </tbody>
+              </table></div>
+              <div class="card-b" style="border-top:1px solid var(--line-2);color:var(--muted);font-size:12.5px;line-height:1.7" id="trMetricNote">
+                ตัวเลขอ่านจากไฟล์ผลที่ main_train.py บันทึกไว้ (models/test_metrics.json) บน Test set ที่โมเดลไม่เคยเห็นตอนฝึก ·
+                Unknown Attack Detection Rate คือค่าเฉลี่ยของ Detection Rate จากการทดลอง Leave-One-Attack-Out (<span id="trLoaoN">—</span> ชนิดการโจมตี) ซึ่งเป็นการทดลองแยกต่างหาก ไม่ได้วัดบน Test set ชุดเดียวกัน · ผลหลักอ่านจาก leave_one_attack_out_results_mc.csv (RF หลายคลาส + SMOTE ต่อคลาส เช่นเดียวกับระบบที่ใช้งาน) หากไม่พบไฟล์นี้จะใช้ผลเดิมจาก RF สองคลาสแทน ·
+                ROC-AUC ไม่ได้บันทึกไว้ในไฟล์ผล จึงแสดง —
+              </div>
+            </div>
+          </div>
+        </section>
+{% endblock %}
