@@ -14,7 +14,7 @@
             <div><h1>ภาพรวมระบบ</h1><p>สรุปทราฟฟิกจำลอง (เล่นซ้ำข้อมูล CICIDS2017) · ตัวเลขการ์ดเป็นยอดสะสมจากฐานข้อมูล ส่วนกราฟแสดงเฉพาะรอบที่เปิดหน้านี้</p></div>
             <div class="ctl"><select id="selWin"><option value="60">60 วินาทีล่าสุด</option><option value="300">5 นาทีล่าสุด</option></select></div>
           </div>
-          <div class="kpis">
+          <div class="kpis kpis-dash">
             <div class="kpi"><div class="k">ทราฟฟิกทั้งหมด (สะสมในฐานข้อมูล)</div><div class="v" id="kTotal">0<small>โฟลว์</small></div><div class="d" id="kRate">0 โฟลว์/วินาที</div></div>
             <div class="kpi k-red"><div class="k">Known Attack</div><div class="v" id="kKnown">0</div><div class="d">Random Forest จำแนกได้</div></div>
             <div class="kpi k-warn"><div class="k">Unknown Attack</div><div class="v" id="kUnknown">0</div><div class="d">Isolation Forest จับความผิดปกติ</div></div>
@@ -26,11 +26,11 @@
           <div class="grid-2">
             <div class="card">
               <div class="card-h"><h3>ทราฟฟิกที่ตรวจสอบ แยกตามผลการจำแนก</h3><span class="tag t-hi">● กำลังรับข้อมูล</span></div>
-              <div class="card-b"><canvas id="chLine" height="118"></canvas></div>
+              <div class="card-b"><div class="chart-box"><canvas id="chLine"></canvas></div></div>
             </div>
             <div class="card">
               <div class="card-h"><h3>สัดส่วนผลการตรวจจับ</h3></div>
-              <div class="card-b"><canvas id="chPie" height="188"></canvas></div>
+              <div class="card-b"><div class="chart-box"><canvas id="chPie"></canvas></div></div>
             </div>
           </div>
           <div class="grid-3">

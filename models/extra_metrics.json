@@ -1,0 +1,25 @@
+{
+  "Random Forest": {
+    "ROC_AUC": 0.9985345872049691,
+    "PR_AUC": 0.9966736927556215
+  },
+  "Isolation Forest": {
+    "ROC_AUC": 0.898641279988061,
+    "PR_AUC": 0.6853207107626165
+  },
+  "Hybrid (RF -> IF)": {
+    "ROC_AUC": null,
+    "PR_AUC": null,
+    "note": "ระบบ Hybrid ตัดสินแบบ 0/1 ไม่มีคะแนนต่อเนื่อง จึงรายงานจุดทำงานแทน AUC",
+    "operating_point": {
+      "TPR_Recall": 0.9918572341342368,
+      "FPR": 0.009390141669346803,
+      "Precision": 0.9493408046876111
+    }
+  },
+  "RF_multiclass": {
+    "Macro_F1": 0.834550520291288,
+    "Weighted_F1": 0.9972624616301511,
+    "n_classes": 15
+  }
+}

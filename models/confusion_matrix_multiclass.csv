@@ -1,0 +1,16 @@
+﻿,ทาย: BENIGN,ทาย: Bot,ทาย: DDoS,ทาย: DoS GoldenEye,ทาย: DoS Hulk,ทาย: DoS Slowhttptest,ทาย: DoS slowloris,ทาย: FTP-Patator,ทาย: Heartbleed,ทาย: Infiltration,ทาย: PortScan,ทาย: SSH-Patator,ทาย: Web Attack - Brute Force,ทาย: Web Attack - Sql Injection,ทาย: Web Attack - XSS
+จริง: BENIGN,378853,92,58,57,160,58,1,7,0,10,21,7,4,1,5
+จริง: Bot,78,209,0,0,0,0,0,0,0,0,0,0,0,0,0
+จริง: DDoS,30,0,25573,0,0,0,0,0,0,0,0,0,0,0,0
+จริง: DoS GoldenEye,34,0,0,2023,0,1,0,0,0,0,0,0,0,0,0
+จริง: DoS Hulk,300,0,1,0,34249,0,0,0,0,0,18,1,0,0,1
+จริง: DoS Slowhttptest,2,0,0,0,0,1041,3,0,0,0,0,0,0,0,0
+จริง: DoS slowloris,4,0,0,0,0,1,1071,0,0,0,1,0,0,0,0
+จริง: FTP-Patator,3,0,0,0,0,0,0,1183,0,0,0,0,0,0,0
+จริง: Heartbleed,0,0,0,0,0,0,0,0,2,0,0,0,0,0,0
+จริง: Infiltration,0,0,0,0,0,0,0,0,0,7,0,0,0,0,0
+จริง: PortScan,15,0,0,0,10,0,0,0,0,0,366,0,0,0,0
+จริง: SSH-Patator,49,0,0,0,1,0,0,0,0,0,0,594,0,0,0
+จริง: Web Attack - Brute Force,26,0,0,0,1,0,0,0,0,0,0,0,162,0,105
+จริง: Web Attack - Sql Injection,3,0,0,0,0,0,0,0,0,0,0,0,0,1,0
+จริง: Web Attack - XSS,4,0,0,0,0,0,0,0,0,0,0,0,54,0,72

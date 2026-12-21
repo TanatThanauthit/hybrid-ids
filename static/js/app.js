@@ -6,7 +6,9 @@ const dstr=d=>`${pad(d.getDate())}/${pad(d.getMonth()+1)}/${d.getFullYear()+543}
 /* ===== fetch: ถ้า session หมดอายุ (เซิร์ฟเวอร์ส่งส่วนหัว X-Session-Expired) ให้กลับไปหน้าเข้าสู่ระบบ ===== */
 const _nativeFetch = window.fetch.bind(window);
 window.fetch = (...args) => _nativeFetch(...args).then(res => {
-  if (res.status === 401 && res.headers.get('X-Session-Expired')) location.href = '/login';
+  // ไม่พากลับ /login ซ้ำถ้าอยู่หน้ากลุ่มเข้าสู่ระบบอยู่แล้ว (กันวนรีโหลดไม่รู้จบเมื่อเซสชันไม่ถูกต้อง)
+  const onAuthPage = /^\/(login|forgot-password|reset-password)(\/|$)/.test(location.pathname);
+  if (res.status === 401 && res.headers.get('X-Session-Expired') && !onAuthPage) location.href = '/login';
   return res;
 });
 let toastT;
@@ -819,9 +821,15 @@ function applySystemInfo(info){
   setBadge('#stEmail', n.email ? 'เปิดใช้งานอยู่' : 'ยังไม่ได้ตั้งค่า', n.email ? 't-lo' : 't-md');
   const ll = n.line_limits, el = n.email_limits;
   if (ll && el) {
+    const dg = n.digest;
     const perType = s => s > 0 ? `1 ข้อความ/${s} วินาที ต่อประเภทโจมตี` : 'ไม่จำกัดความถี่';
     const cap = ll.max_per_day > 0 ? `สูงสุด ${ll.max_per_day}/วัน (วันนี้ส่งแล้ว ${ll.sent_today})` : 'ไม่จำกัดต่อวัน';
-    setText('#stLimits', `LINE: ${perType(ll.cooldown_sec)} · ${cap} · ข้ามไป ${ll.suppressed}\nอีเมล: ${perType(el.cooldown_sec).replace('ข้อความ', 'ฉบับ')} · ข้ามไป ${el.suppressed}`);
+    if (dg && dg.enabled) {
+      // โหมดสรุปยอด: รวมเหตุการณ์ High เป็นข้อความสรุป 1 ข้อความต่อช่องทางต่อช่วงเวลา
+      setText('#stLimits', `LINE: สรุปยอดทุก ${dg.interval_sec} วินาที · ${cap} · ข้ามไป ${ll.suppressed}\nอีเมล: สรุปยอดทุก ${dg.interval_sec} วินาที · ข้ามไป ${el.suppressed}\nรอส่ง ${dg.pending_events} เหตุการณ์ · ส่งสรุปแล้ว ${dg.digests_sent} ครั้ง`);
+    } else {
+      setText('#stLimits', `LINE: ${perType(ll.cooldown_sec)} · ${cap} · ข้ามไป ${ll.suppressed}\nอีเมล: ${perType(el.cooldown_sec).replace('ข้อความ', 'ฉบับ')} · ข้ามไป ${el.suppressed}`);
+    }
   }
   const lineIn = $('#pfLineId'); if (lineIn) lineIn.value = n.line_user_masked || 'ยังไม่ได้ตั้งค่า';
 
@@ -843,6 +851,13 @@ function applySystemInfo(info){
     el.textContent = pctText(m && m[model] ? m[model][key] : null);
   });
   $$('[data-u]').forEach(el => { el.textContent = pctText(u ? u[el.dataset.u] : null); });
+  // ROC-AUC / PR-AUC จาก models/extra_metrics.json (แสดงเป็นทศนิยม 4 ตำแหน่ง ไม่ใช่เปอร์เซ็นต์)
+  const xm = info.extra_metrics;
+  $$('[data-a]').forEach(el => {
+    const [model, key] = el.dataset.a.split('|');
+    const v = xm && xm[model] ? xm[model][key] : null;
+    el.textContent = (typeof v === 'number' && isFinite(v)) ? v.toFixed(4) : '—';
+  });
   setText('#trLoaoN', u ? String(u.n_classes) : '—');
   if (!m && $('#trMetricNote')) setText('#trMetricNote', 'ยังไม่พบ models/test_metrics.json — รัน main_train.py ก่อน');
 }

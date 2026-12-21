@@ -28,14 +28,15 @@
                   <tr><td>Recall</td><td data-m="Random Forest|Recall">—</td><td data-m="Isolation Forest|Recall">—</td><td data-m="Hybrid (RF -> IF)|Recall">—</td></tr>
                   <tr><td>F1-score</td><td data-m="Random Forest|F1">—</td><td data-m="Isolation Forest|F1">—</td><td data-m="Hybrid (RF -> IF)|F1">—</td></tr>
                   <tr><td>False Positive Rate</td><td data-m="Random Forest|FPR">—</td><td data-m="Isolation Forest|FPR">—</td><td data-m="Hybrid (RF -> IF)|FPR">—</td></tr>
-                  <tr><td>ROC-AUC</td><td>—</td><td>—</td><td>—</td></tr>
+                  <tr><td>ROC-AUC</td><td data-a="Random Forest|ROC_AUC">—</td><td data-a="Isolation Forest|ROC_AUC">—</td><td title="Hybrid ตัดสินแบบ 0/1 ไม่มีคะแนนต่อเนื่อง">ไม่มี</td></tr>
+                  <tr><td>PR-AUC</td><td data-a="Random Forest|PR_AUC">—</td><td data-a="Isolation Forest|PR_AUC">—</td><td title="Hybrid ตัดสินแบบ 0/1 ไม่มีคะแนนต่อเนื่อง">ไม่มี</td></tr>
                   <tr><td>Unknown Attack Detection Rate</td><td data-u="Random Forest">—</td><td data-u="Isolation Forest">—</td><td data-u="Hybrid (RF -> IF)">—</td></tr>
                 </tbody>
               </table></div>
               <div class="card-b" style="border-top:1px solid var(--line-2);color:var(--muted);font-size:12.5px;line-height:1.7" id="trMetricNote">
                 ตัวเลขอ่านจากไฟล์ผลที่ main_train.py บันทึกไว้ (models/test_metrics.json) บน Test set ที่โมเดลไม่เคยเห็นตอนฝึก ·
                 Unknown Attack Detection Rate คือค่าเฉลี่ยของ Detection Rate จากการทดลอง Leave-One-Attack-Out (<span id="trLoaoN">—</span> ชนิดการโจมตี) ซึ่งเป็นการทดลองแยกต่างหาก ไม่ได้วัดบน Test set ชุดเดียวกัน · ผลหลักอ่านจาก leave_one_attack_out_results_mc.csv (RF หลายคลาส + SMOTE ต่อคลาส เช่นเดียวกับระบบที่ใช้งาน) หากไม่พบไฟล์นี้จะใช้ผลเดิมจาก RF สองคลาสแทน ·
-                ROC-AUC ไม่ได้บันทึกไว้ในไฟล์ผล จึงแสดง —
+                ROC-AUC และ PR-AUC (Attack เป็นคลาสบวก) อ่านจาก models/extra_metrics.json ซึ่งสร้างด้วย extra_metrics.py ระบบ Hybrid ตัดสินแบบ 0/1 จึงไม่มีค่า AUC ถ้าไม่พบไฟล์จะแสดง —
               </div>
             </div>
           </div>

@@ -1,0 +1,66 @@
+/* ui_tweaks.css — ปรับสัดส่วนและความอ่านง่ายของหน้าเว็บ (โหลดต่อจาก style.css)
+   เขียนตามชื่อคลาสและตัวแปรใน style.css จริง ไม่แก้ style.css เดิม
+   ถ้าต้องการกลับไปหน้าตาเดิม ให้ลบบรรทัด <link ... ui_tweaks.css> ใน base_app.html */
+
+/* ---------- ความอ่านง่าย: สีข้อความรองเข้มขึ้น และขนาดตัวอักษรเล็กสุดเพิ่มขึ้น ---------- */
+:root { --muted: #6F6264; }                       /* เดิม #8A7C7E คอนทราสต์ต่ำบนพื้นขาว */
+.vh p { font-size: 14px; line-height: 1.6; max-width: 78ch; }
+.tb-k { font-size: 11px; }
+.kpi .k { font-size: 12.5px; }
+.kpi .d { font-size: 12px; }
+th { font-size: 12px; }
+td { font-size: 13.5px; }
+.mono { font-size: 12.5px; }
+.srow .l small { font-size: 12px; line-height: 1.6; margin-top: 4px; }
+.hint { font-size: 13px; }
+.tag { white-space: nowrap; font-size: 12px; }    /* ป้ายสถานะไม่ตัดบรรทัดเป็นแท่งสูง */
+.srow .l { flex: 1 1 auto; min-width: 0; }
+.srow > .tag, .srow > .mono, .srow > select, .srow > button { flex: 0 0 auto; white-space: nowrap; }
+
+/* ---------- ภาพรวมระบบ: การ์ดตัวเลข 7 ใบ จัดเป็น 4 + 3 ให้เต็มแถว ---------- */
+.kpis.kpis-dash { grid-template-columns: repeat(12, minmax(0, 1fr)); }
+.kpis.kpis-dash .kpi { grid-column: span 3; min-width: 0; }
+.kpis.kpis-dash .kpi:nth-child(n+5) { grid-column: span 4; }
+
+/* กราฟสองใบสูงเท่ากัน ไม่มีพื้นที่ว่างใต้กราฟเส้น (Chart.js ใช้ความสูงของกล่อง เพราะ maintainAspectRatio = false) */
+.chart-box { position: relative; height: 290px; }
+
+/* ---------- ตั้งค่า: 4 การ์ดจัด 2 x 2 และแถวที่มีข้อความยาวให้ค่าอยู่ใต้คำอธิบาย ---------- */
+.set-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+.srow.stack { flex-direction: column; align-items: stretch; gap: 10px; }
+.srow.stack > .mono {
+  text-align: left !important; width: 100%; padding: 10px 12px; border-radius: 9px;
+  background: var(--wash); border: 1px solid var(--line-2); line-height: 1.7; white-space: pre-line;
+}
+
+/* ---------- ฝึกโมเดล ---------- */
+#vTrain .srow > .mono { white-space: nowrap; }
+
+/* ---------- ประวัติแจ้งเตือน: ตารางพอดีการ์ด ไม่มีแถบเลื่อนแนวนอน ---------- */
+#vNoti .grid-2 { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); }
+#vNoti .tw { overflow-x: hidden; }
+#vNoti .tw table { table-layout: fixed; }
+#vNoti .tw th:nth-child(1), #vNoti .tw td:nth-child(1) { width: 11%; }
+#vNoti .tw th:nth-child(2), #vNoti .tw td:nth-child(2) { width: 22%; }
+#vNoti .tw th:nth-child(3), #vNoti .tw td:nth-child(3) { width: 22%; }
+#vNoti .tw th:nth-child(4), #vNoti .tw td:nth-child(4) { width: 22%; }
+#vNoti .tw th:nth-child(5), #vNoti .tw td:nth-child(5) { width: 14%; }
+#vNoti .tw th:nth-child(6), #vNoti .tw td:nth-child(6) { width: 9%; }
+#vNoti .tw td:nth-child(3), #vNoti .tw td:nth-child(4) { overflow: hidden; text-overflow: ellipsis; }
+#vNoti .tw td[colspan] { white-space: normal; overflow: visible; }      /* แถว "ยังไม่มีการแจ้งเตือน" */
+
+/* ---------- ทราฟฟิกสด: คอนโซลสูงขึ้นให้อ่านบันทึกได้สบายขึ้น ---------- */
+#vLive .console { height: 260px; }
+
+/* ---------- บันทึกเหตุการณ์: แถบตัวกรองขึ้นบรรทัดใหม่อย่างเป็นระเบียบ ---------- */
+#vLogs .card-h { align-items: flex-start; }
+#vLogs .card-h .ctl { flex: 1 1 520px; }
+
+/* ---------- หน้าจอแคบ ---------- */
+@media (max-width: 1100px) {
+  .kpis.kpis-dash .kpi, .kpis.kpis-dash .kpi:nth-child(n+5) { grid-column: span 6; }
+  .set-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 1080px) {
+  #vNoti .grid-2 { grid-template-columns: minmax(0, 1fr); }
+}
