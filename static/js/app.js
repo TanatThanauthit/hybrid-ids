@@ -315,6 +315,9 @@ function fetchNotifications(){
     .catch(err => console.error('[NOTI ERROR]', err));
 }
 
+const NOTI_STATUS={success:{label:'ส่งสำเร็จ',cls:'t-lo'},skipped:{label:'ข้าม (ครบเพดานต่อวัน)',cls:'t-n'},failed:{label:'ล้มเหลว',cls:'t-hi'}};
+const notiStatus=n=>NOTI_STATUS[n.status]||NOTI_STATUS.failed;
+
 function renderNoti(){
   if(!$('#tbNoti')) return;
   const rows=state.notisDB||[];
@@ -336,8 +339,8 @@ function renderNoti(){
     <td class="mono">${esc(n.sent_at)}</td>
     <td>${n.incident_id ? '#'+esc(n.incident_id)+' · '+esc(n.attack_type||'—') : '—'}</td>
     <td>${esc(n.recipient)}</td>
-    <td>${n.status==='success' ? '<span class="tag t-lo">ส่งสำเร็จ</span>' : '<span class="tag t-hi">ล้มเหลว</span>'}</td>
-    <td>${n.status==='failed' ? `<button class="btn btn-s ghost" data-resend="${n.id}">ส่งซ้ำ</button>` : ''}</td>
+    <td><span class="tag ${notiStatus(n).cls}">${notiStatus(n).label}</span></td>
+    <td>${n.status!=='success' ? `<button class="btn btn-s ghost" data-resend="${n.id}">ส่งซ้ำ</button>` : ''}</td>
   </tr>`).join('');
 
   $$('#tbNoti [data-resend]').forEach(b=>b.onclick=()=>{
@@ -353,7 +356,7 @@ function renderNoti(){
     $('#lineBox').innerHTML=`<div class="line-av${notiCh(latest).cls}">${notiCh(latest).av}</div><div class="line-msg">
       <div class="h">แจ้งเตือนภัยคุกคามเครือข่าย</div>
       <div style="white-space:pre-line;color:#3a2c2d">${esc(latest.message)}</div>
-      <div style="margin-top:8px;color:#8A7C7E">สถานะ: ${latest.status==='success'?'ส่งสำเร็จ':'ล้มเหลว'} · ผู้รับ: ${esc(latest.recipient)}</div>
+      <div style="margin-top:8px;color:#8A7C7E">สถานะ: ${notiStatus(latest).label} · ผู้รับ: ${esc(latest.recipient)}</div>
     </div>`;
   }
 }

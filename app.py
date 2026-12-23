@@ -550,6 +550,7 @@ _line_warned = False
 # ตัวจำกัดการส่ง LINE (กันท่วมกล่องข้อความและโควตาข้อความรายเดือนของบัญชี LINE Official Account)
 #   LINE_COOLDOWN_SEC : ประเภทการโจมตีเดียวกันส่งซ้ำได้ไม่เกิน 1 ข้อความต่อช่วงนี้ (ค่าเริ่มต้น 60 วินาที, 0 = ไม่จำกัด)
 #   LINE_MAX_PER_DAY  : เพดานจำนวนข้อความต่อวัน (ค่าเริ่มต้น 10, 0 = ไม่จำกัด)
+# ข้อความที่ถูกข้ามเพราะครบเพดานรายวันจะบันทึกในประวัติแจ้งเตือนเป็นสถานะ skipped
 # เหตุการณ์ที่ถูกข้ามยังถูกบันทึกในบันทึกเหตุการณ์ตามปกติ เพียงไม่ส่ง LINE (ตัวนับเก็บในหน่วยความจำ รีสตาร์ทแล้วเริ่มใหม่)
 LINE_COOLDOWN_SEC = int(os.environ.get("LINE_COOLDOWN_SEC", "60"))
 LINE_MAX_PER_DAY = int(os.environ.get("LINE_MAX_PER_DAY", "10"))
@@ -560,7 +561,7 @@ _line_lock = threading.Lock()
 
 
 def _line_reserve(attack_type, check_cooldown=True):
-    """True = ส่งได้ (จองโควตาแล้ว) / False = ข้าม (อยู่ในช่วง cooldown หรือครบเพดานรายวัน)
+    """คืน "ok" = ส่งได้ (จองโควตาแล้ว) / "cooldown" = ข้ามเพราะเพิ่งส่งประเภทนี้ / "cap" = ข้ามเพราะครบเพดานรายวัน
     check_cooldown=False ใช้กับข้อความสรุปยอด (ช่วงเวลาของสรุปยอดเป็นตัวจำกัดความถี่อยู่แล้ว เหลือเฉพาะเพดานรายวัน)"""
     global _line_suppressed
     now = time.monotonic()
@@ -572,12 +573,15 @@ def _line_reserve(attack_type, check_cooldown=True):
         last = _line_last_sent.get(key)
         in_cooldown = check_cooldown and LINE_COOLDOWN_SEC > 0 and last is not None and (now - last) < LINE_COOLDOWN_SEC
         over_cap = LINE_MAX_PER_DAY > 0 and _line_day["count"] >= LINE_MAX_PER_DAY
-        if in_cooldown or over_cap:
+        if in_cooldown:
             _line_suppressed += 1
-            return False
-        _line_last_sent[key] = now
+            return "cooldown"
+        _line_last_sent[key] = now   # นับรวมกรณีครบเพดาน เพื่อให้บันทึก "ข้าม" ไม่ถี่กว่าช่วง cooldown
+        if over_cap:
+            _line_suppressed += 1
+            return "cap"
         _line_day["count"] += 1
-        return True
+        return "ok"
 
 
 def _line_release():
@@ -594,7 +598,10 @@ def send_line_alert(message: str, incident_id=None, attack_type="", respect_limi
     reserved = False
     if LINE_CHANNEL_ACCESS_TOKEN and LINE_USER_ID:
         if respect_limits:
-            if not _line_reserve(attack_type, check_cooldown=not digest):
+            verdict = _line_reserve(attack_type, check_cooldown=not digest)
+            if verdict != "ok":
+                if verdict == "cap":   # ไม่ข้ามแบบเงียบ: ให้เห็นในประวัติแจ้งเตือนและกดส่งซ้ำเองได้
+                    save_notification_to_db(incident_id, attack_type, recipient, message, "skipped")
                 return False
             reserved = True
         else:

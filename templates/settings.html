@@ -5,6 +5,7 @@
         <section class="view on" id="vSet">
           <div class="vh"><div><h1>ตั้งค่า</h1><p>สถานะการแจ้งเตือน เกณฑ์การตรวจจับ และการจัดการข้อมูล · ค่าที่ปรับผ่านหน้าเว็บได้ตอนนี้มีเฉพาะความเร็วทราฟฟิกจำลองและการจัดการข้อมูล ส่วนอื่นอ่านค่าจริงจากระบบ</p></div></div>
           <div class="set-grid">
+            <div class="set-col">
             <div class="card"><div class="card-h"><h3>การแจ้งเตือน</h3></div><div class="card-b">
               <div class="srow"><div class="l">แจ้งเตือนผ่าน LINE<small>ส่งเข้า LINE Official Account ของทีม · ตั้งค่าที่ไฟล์ .env (LINE_CHANNEL_ACCESS_TOKEN, LINE_USER_ID)</small></div><span class="tag t-n" id="stLine">กำลังตรวจสอบ...</span></div>
               <div class="srow"><div class="l">แจ้งเตือนผ่านอีเมล<small>ส่งอีเมลทุกเหตุการณ์ระดับ High ไปยังผู้รับที่ตั้งไว้ในไฟล์ .env (EMAIL_TO)</small></div><span class="tag t-n" id="stEmail">กำลังตรวจสอบ...</span></div>
@@ -12,7 +13,12 @@
               <div class="srow"><div class="l">ระดับที่เริ่มแจ้งเตือน<small>เหตุการณ์ Medium/High ถูกบันทึกในฐานข้อมูล ส่วนการแจ้งเตือน LINE/อีเมลส่งเฉพาะ High (กำหนดในระบบ)</small></div><span class="tag t-n">เฉพาะ High</span></div>
               <div class="srow"><div class="l">เสียงเตือนในหน้าจอ<small>ดังเมื่อพบเหตุการณ์ความเสี่ยงสูง</small></div><span class="tag t-n">ยังไม่เปิดใช้งาน</span></div>
             </div></div>
-
+            <div class="card"><div class="card-h"><h3>บัญชีผู้ดูแลระบบ</h3></div><div class="card-b">
+              <div class="srow"><div class="l">เพิ่มผู้ดูแลระบบใหม่<small>ระบบจะส่งลิงก์ยืนยันอีเมลไปให้ บัญชีเข้าสู่ระบบได้หลังยืนยัน</small></div><button class="btn btn-s ghost" onclick="location.href='{{ url_for('signup') }}'">สร้างบัญชีใหม่</button></div>
+              <div class="srow"><div class="l">โปรไฟล์และรหัสผ่านของฉัน<small>แก้ไขชื่อ อีเมล (ต้องยืนยันอีเมลใหม่) และเปลี่ยนรหัสผ่าน</small></div><button class="btn btn-s ghost" onclick="location.href='{{ url_for('profile') }}'">เปิดโปรไฟล์</button></div>
+            </div></div>
+            </div>
+            <div class="set-col">
             <div class="card"><div class="card-h"><h3>กลไกการตรวจจับ</h3></div><div class="card-b">
               <div class="srow"><div class="l">ค่า Contamination ของ Isolation Forest<small>ค่าจริงที่ใช้งาน เลือกอัตโนมัติจาก Validation set ตอนฝึกโมเดล (ปรับด้วย main_train.py / refit_if.py)</small></div><span class="mono" id="setContVal">—</span></div>
               <div class="srow"><div class="l">ส่งต่อ Isolation Forest เมื่อ RF บอกว่าปกติ<small>หัวใจของกลไก Cascade (RF → IF)</small></div><span class="tag t-lo">เปิดอยู่เสมอ</span></div>
@@ -20,12 +26,6 @@
               <div class="srow"><div class="l">ความเร็วทราฟฟิกจำลอง<small>จำค่าไว้ในเบราว์เซอร์นี้ และมีผลกับทุกหน้า</small></div>
                 <select id="setSpeed" style="padding:8px 11px;border:1.5px solid var(--line);border-radius:9px;font-size:13px"><option value="1600">ช้า</option><option value="900" selected>ปกติ</option><option value="350">เร็ว</option></select></div>
             </div></div>
-
-            <div class="card"><div class="card-h"><h3>บัญชีผู้ดูแลระบบ</h3></div><div class="card-b">
-              <div class="srow"><div class="l">เพิ่มผู้ดูแลระบบใหม่<small>ระบบจะส่งลิงก์ยืนยันอีเมลไปให้ บัญชีเข้าสู่ระบบได้หลังยืนยัน</small></div><button class="btn btn-s ghost" onclick="location.href='{{ url_for('signup') }}'">สร้างบัญชีใหม่</button></div>
-              <div class="srow"><div class="l">โปรไฟล์และรหัสผ่านของฉัน<small>แก้ไขชื่อ อีเมล (ต้องยืนยันอีเมลใหม่) และเปลี่ยนรหัสผ่าน</small></div><button class="btn btn-s ghost" onclick="location.href='{{ url_for('profile') }}'">เปิดโปรไฟล์</button></div>
-            </div></div>
-
             <div class="card"><div class="card-h"><h3>ข้อมูลและระบบ</h3></div><div class="card-b">
               <div class="srow"><div class="l">เวอร์ชันระบบ</div><span class="mono">1.0.0</span></div>
               <div class="srow"><div class="l">ฐานข้อมูล</div><span class="mono">SQLite · <span id="setDb">—</span></span></div>
@@ -33,6 +33,7 @@
               <div class="srow"><div class="l">ล้างบันทึกเหตุการณ์เก่า<small>ลบรายการที่เก่ากว่า 90 วัน</small></div><button class="btn btn-s ghost" id="btnPurge">ล้างข้อมูล</button></div>
               <div class="srow"><div class="l">ดาวน์โหลดบันทึกทั้งหมด<small>ไฟล์ CSV สำหรับเก็บไว้</small></div><button class="btn btn-s ghost" id="btnCsv2">ดาวน์โหลด</button></div>
             </div></div>
+            </div>
           </div>
         </section>
 {% endblock %}

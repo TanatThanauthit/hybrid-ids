@@ -35,7 +35,7 @@ def main():
     for r in rows:
         print(f"  [{r['admin_id']}] {r['username']} <{r['email']}>  สร้างเมื่อ {r['created_at']}")
     if not rows:
-        print("  (ไม่มีบัญชี — เริ่ม app.py ใหม่จะสร้าง admin@nids.local / admin1234 ให้อัตโนมัติ หรือสร้างด้านล่าง)")
+        print("  (ไม่มีบัญชี — เริ่ม app.py ใหม่จะสร้าง admin@nids.local พร้อมรหัสผ่านที่สุ่มให้ หรือสร้างด้านล่าง)")
 
     email = input("\nอีเมลที่ต้องการรีเซ็ตรหัสผ่าน (ถ้าไม่มีในรายการ จะสร้างบัญชีใหม่): ").strip().lower()
     if not email:
@@ -53,9 +53,16 @@ def main():
     pw_hash = generate_password_hash(password)
     exists = conn.execute("SELECT admin_id FROM admins WHERE email = ?", (email,)).fetchone()
     if exists:
-        conn.execute("UPDATE admins SET password_hash = ? WHERE email = ?", (pw_hash, email))
+        # เพิ่ม session_version และยกเลิกลิงก์รีเซ็ตที่ค้าง เหมือนการเปลี่ยนรหัสผ่านใน app.py (session เดิมใช้ไม่ได้ทันที)
+        # ฐานข้อมูลเก่าที่ยังไม่เคยเปิดด้วย app.py รุ่นปัจจุบันอาจไม่มีคอลัมน์เหล่านี้
+        cols = {row[1] for row in conn.execute("PRAGMA table_info(admins)")}
+        sets = ["password_hash = ?"]
+        if "session_version" in cols:
+            sets.append("session_version = session_version + 1")
+        sets += [f"{c} = NULL" for c in ("reset_token_hash", "reset_token_expires") if c in cols]
+        conn.execute(f"UPDATE admins SET {', '.join(sets)} WHERE email = ?", (pw_hash, email))
         conn.commit()
-        print(f"✅ รีเซ็ตรหัสผ่านของ {email} แล้ว")
+        print(f"✅ รีเซ็ตรหัสผ่านของ {email} แล้ว (session เดิมต้องเข้าสู่ระบบใหม่)")
     else:
         username = input("ชื่อผู้ใช้สำหรับบัญชีใหม่: ").strip() or email.split("@")[0]
         try:
