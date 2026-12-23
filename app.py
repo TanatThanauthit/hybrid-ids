@@ -494,12 +494,34 @@ else:
     except Exception as e:
         print(f"[NIDS ENGINE] ❌ โหลด HybridDetector ไม่สำเร็จ: {type(e).__name__} {e}")
 
+from config import MODEL_DIR
+from src.model_registry import register_evaluation
+
+
+def register_existing_model():
+    """ฐานข้อมูลใหม่ (ตาราง models ว่าง) แต่มีโมเดลที่ฝึกไว้แล้ว: ลงทะเบียนจาก test_metrics.json ที่ main_train.py บันทึกไว้
+    ไม่ต้องฝึกใหม่ และเหตุการณ์ใหม่จะอ้างอิง model_id ได้ ; เวลาที่ลงทะเบียน = เวลาของไฟล์โมเดล (ตรงกับ "ฝึกล่าสุด" บนหน้าเว็บ)"""
+    if detector is None or get_latest_model_id() is not None:
+        return
+    try:
+        with open(os.path.join(MODEL_DIR, "test_metrics.json"), encoding="utf-8") as f:
+            metrics = json.load(f)
+        trained = max(os.path.getmtime(os.path.join(MODEL_DIR, n)) for n in ("rf_model.pkl", "if_model.pkl"))
+        # ให้ Hybrid เป็นแถวสุดท้าย = โมเดลล่าสุด
+        ordered = {n: metrics[n] for n in ("Random Forest", "Isolation Forest", "Hybrid (RF -> IF)")}
+        register_evaluation(ordered, DB_PATH, when=trained)
+        print("[NIDS ENGINE] ลงทะเบียนโมเดลที่มีอยู่ลงตาราง models แล้ว")
+    except Exception as e:
+        print(f"[NIDS ENGINE] ลงทะเบียนโมเดลที่มีอยู่ไม่สำเร็จ: {type(e).__name__}: {e}")
+
+
+register_existing_model()
+
 # ---------------------------------------------------------------------------
 # Replay: ใช้ Test set (20%) ที่ main_train.py บันทึกไว้ (models/test_split.pkl)
 # เป็นข้อมูลที่โมเดลไม่เคยเห็นตอนเทรน ผ่านขั้นตอนทำความสะอาดแล้ว และป้ายกำกับสะอาดตรงกับชื่อคลาสของโมเดล
 # ---------------------------------------------------------------------------
 import joblib
-from config import MODEL_DIR
 
 TEST_SPLIT_PATH = os.path.join(MODEL_DIR, "test_split.pkl")
 replay_X = None        # numpy array (แถว x ฟีเจอร์)

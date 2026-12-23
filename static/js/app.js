@@ -3,6 +3,8 @@ const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const pad=n=>String(n).padStart(2,'0');
 const hhmmss=d=>`${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
 const dstr=d=>`${pad(d.getDate())}/${pad(d.getMonth()+1)}/${d.getFullYear()+543}`;
+// เวลาจากฐานข้อมูล (YYYY-MM-DD HH:MM:SS) เป็นวันที่แบบ พ.ศ. ให้ตรงกันทุกหน้า ; อ่านไม่ได้ให้คงค่าเดิม
+const dbTime=s=>{const d=new Date(String(s).replace(' ','T'));return isNaN(d)?[String(s??''),'']:[dstr(d),hhmmss(d)];};
 /* ===== fetch: ถ้า session หมดอายุ (เซิร์ฟเวอร์ส่งส่วนหัว X-Session-Expired) ให้กลับไปหน้าเข้าสู่ระบบ ===== */
 const _nativeFetch = window.fetch.bind(window);
 window.fetch = (...args) => _nativeFetch(...args).then(res => {
@@ -315,7 +317,7 @@ function fetchNotifications(){
     .catch(err => console.error('[NOTI ERROR]', err));
 }
 
-const NOTI_STATUS={success:{label:'ส่งสำเร็จ',cls:'t-lo'},skipped:{label:'ข้าม (ครบเพดานต่อวัน)',cls:'t-n'},failed:{label:'ล้มเหลว',cls:'t-hi'}};
+const NOTI_STATUS={success:{label:'ส่งสำเร็จ',cls:'t-lo'},skipped:{label:'ข้าม',note:'ครบเพดานต่อวัน',cls:'t-n'},failed:{label:'ล้มเหลว',cls:'t-hi'}};
 const notiStatus=n=>NOTI_STATUS[n.status]||NOTI_STATUS.failed;
 
 function renderNoti(){
@@ -336,10 +338,10 @@ function renderNoti(){
 
   tb.innerHTML=rows.map(n=>`<tr>
     <td><span class="tag t-n">${notiCh(n).label}</span></td>
-    <td class="mono">${esc(n.sent_at)}</td>
+    <td class="mono">${dbTime(n.sent_at).map(esc).join('<br>')}</td>
     <td>${n.incident_id ? '#'+esc(n.incident_id)+' · '+esc(n.attack_type||'—') : '—'}</td>
-    <td>${esc(n.recipient)}</td>
-    <td><span class="tag ${notiStatus(n).cls}">${notiStatus(n).label}</span></td>
+    <td title="${esc(n.recipient)}">${esc(n.recipient)}</td>
+    <td><span class="tag ${notiStatus(n).cls}">${notiStatus(n).label}</span>${notiStatus(n).note ? `<small class="noti-note">${notiStatus(n).note}</small>` : ''}</td>
     <td>${n.status!=='success' ? `<button class="btn btn-s ghost" data-resend="${n.id}">ส่งซ้ำ</button>` : ''}</td>
   </tr>`).join('');
 
@@ -356,7 +358,7 @@ function renderNoti(){
     $('#lineBox').innerHTML=`<div class="line-av${notiCh(latest).cls}">${notiCh(latest).av}</div><div class="line-msg">
       <div class="h">แจ้งเตือนภัยคุกคามเครือข่าย</div>
       <div style="white-space:pre-line;color:#3a2c2d">${esc(latest.message)}</div>
-      <div style="margin-top:8px;color:#8A7C7E">สถานะ: ${notiStatus(latest).label} · ผู้รับ: ${esc(latest.recipient)}</div>
+      <div style="margin-top:8px;color:#8A7C7E">สถานะ: ${notiStatus(latest).label}${notiStatus(latest).note ? ` (${notiStatus(latest).note})` : ''} · ผู้รับ: ${esc(latest.recipient)}</div>
     </div>`;
   }
 }
@@ -822,6 +824,9 @@ function applySystemInfo(info){
   const n = info.notifications || {};
   setBadge('#stLine', n.line ? 'เปิดใช้งานอยู่' : 'ยังไม่ได้ตั้งค่า', n.line ? 't-lo' : 't-md');
   setBadge('#stEmail', n.email ? 'เปิดใช้งานอยู่' : 'ยังไม่ได้ตั้งค่า', n.email ? 't-lo' : 't-md');
+  if (n.digest) setText('#stEmailDesc', (n.digest.enabled
+    ? `ส่งอีเมลสรุปเหตุการณ์ระดับ High ทุก ${n.digest.interval_sec} วินาที (เฉพาะช่วงที่มีเหตุการณ์)`
+    : 'ส่งอีเมลทีละเหตุการณ์ระดับ High ตามขีดจำกัดความถี่ด้านล่าง') + ' ไปยังผู้รับที่ตั้งไว้ในไฟล์ .env (EMAIL_TO)');
   const ll = n.line_limits, el = n.email_limits;
   if (ll && el) {
     const dg = n.digest;

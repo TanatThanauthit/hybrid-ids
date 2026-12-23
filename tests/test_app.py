@@ -1,3 +1,5 @@
+import json
+import os
 import sqlite3
 import types
 
@@ -95,3 +97,24 @@ def test_reset_admin_ends_existing_sessions(nids, client, monkeypatch):
     monkeypatch.setattr(reset_admin.getpass, "getpass", lambda *_: ADMIN_PASSWORD)
     assert reset_admin.main() == 0
     assert client.get("/api/stats").status_code == 401
+
+
+def test_existing_model_is_registered_once(nids, client):
+    path = os.path.join(nids.MODEL_DIR, "test_metrics.json")
+    m = {"Accuracy": 0.9, "Precision": 0.8, "Recall": 0.7, "F1": 0.6}
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump({n: m for n in ("Hybrid (RF -> IF)", "Random Forest", "Isolation Forest")}, f)
+    try:
+        assert rows(nids, "SELECT COUNT(*) FROM models")[0][0] == 0
+        nids.register_existing_model()
+        nids.register_existing_model()
+        assert rows(nids, "SELECT COUNT(*) FROM models")[0][0] == 3
+        info = client.get("/api/system/info").get_json()
+        trained = info["trained_at"].replace("-", "").replace(":", "").replace("T", "-")
+        assert info["model_tag"] == f"hybrid-{trained}"
+    finally:
+        os.remove(path)
+        conn = sqlite3.connect(nids.DB_PATH)
+        conn.execute("DELETE FROM models")
+        conn.commit()
+        conn.close()

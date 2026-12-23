@@ -3,11 +3,12 @@ import time
 from config import DB_PATH
 
 
-def register_models(entries, db_path=None):
+def register_models(entries, db_path=None, when=None):
     """
     บันทึกผลการประเมินของโมเดลลงตาราง models (โครงสร้างเดียวกับ app.py)
     entries: list ของ dict {model_name, model_type, accuracy, precision, recall, f1}
     แถวสุดท้ายที่ใส่จะเป็น "โมเดลล่าสุด" ที่ app.py อ้างอิง (get_latest_model_id) — ให้ใส่ Hybrid เป็นแถวสุดท้าย
+    when: เวลาที่ฝึกโมเดล (epoch วินาที) ; ไม่ระบุ = เวลาปัจจุบัน
     Returns: (list ของ model_id, db_path)
     """
     path = db_path or DB_PATH
@@ -28,7 +29,7 @@ def register_models(entries, db_path=None):
                 FOREIGN KEY (admin_id) REFERENCES admins (admin_id)
             )
         ''')
-        created_at = time.strftime('%Y-%m-%d %H:%M:%S')
+        created_at = time.strftime('%Y-%m-%d %H:%M:%S', time.localtime(when))
         ids = []
         for e in entries:
             cur = conn.execute('''
@@ -44,17 +45,17 @@ def register_models(entries, db_path=None):
         conn.close()
 
 
-def register_evaluation(test_metrics, db_path=None):
+def register_evaluation(test_metrics, db_path=None, when=None):
     """
     ลงทะเบียนผลประเมินบน Test set ของ RF / IF / Hybrid ลงตาราง models (Hybrid เป็นแถวสุดท้าย = โมเดลล่าสุด)
     test_metrics: dict {"Random Forest": m, "Isolation Forest": m, "Hybrid (RF -> IF)": m}
     โดย m มีคีย์ Accuracy, Precision, Recall, F1 (ผลจาก src.evaluation.compute_metrics)
     """
-    stamp = time.strftime("%Y%m%d-%H%M%S")
+    stamp = time.strftime("%Y%m%d-%H%M%S", time.localtime(when))
     names = {"Random Forest": ("rf", "Random Forest (multi-class)"),
              "Isolation Forest": ("if", "Isolation Forest"),
              "Hybrid (RF -> IF)": ("hybrid", "Hybrid (RF -> IF)")}
     entries = [{"model_name": f"{names[n][0]}-{stamp}", "model_type": names[n][1],
                 "accuracy": m["Accuracy"], "precision": m["Precision"],
                 "recall": m["Recall"], "f1": m["F1"]} for n, m in test_metrics.items()]
-    return register_models(entries, db_path)
+    return register_models(entries, db_path, when)
