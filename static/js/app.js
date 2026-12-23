@@ -227,7 +227,15 @@ function processRealTraffic(data, rtMs){
 }
 
 /* ================= FETCH DATA FROM SQLITE DB ================= */
+// detection_type ในฐานข้อมูลเก็บเป็น Known Attack / Unknown Attack ส่วนแถวเก่าอาจเก็บเป็นชื่อโมเดล จึงแปลงให้เป็นแบบเดียวกัน
+function incidentResult(item){
+  if(item.attack_type === 'BENIGN') return 'Normal';
+  return ['Unknown Attack','Isolation Forest'].includes(item.detection_type) ? 'Unknown Attack' : 'Known Attack';
+}
+const RESULT_METHOD={'Known Attack':'Random Forest','Unknown Attack':'Isolation Forest','Normal':'Hybrid (Pass)'};
+
 function mapIncident(item){
+  const result = incidentResult(item);
   return {
     db_id: item.id,
     id: `INC-${String(item.id).padStart(5,'0')}`,
@@ -235,11 +243,11 @@ function mapIncident(item){
     src: item.src_ip,
     dst: item.dst_ip,
     attack: item.attack_type,
-    method: item.detection_type,
+    method: RESULT_METHOD[result],
     score: item.risk_score,
     risk: item.risk_level,
     proc: item.processing_time_ms,
-    result: item.attack_type === 'BENIGN' ? 'Normal' : (item.detection_type === 'Isolation Forest' ? 'Unknown Attack' : 'Known Attack')
+    result
   };
 }
 
@@ -511,19 +519,7 @@ function openDetailFromDB(dbId){
   fetch(`/api/incidents/${dbId}`)
     .then(res => res.json())
     .then(data => {
-      const f = {
-        id: `INC-${String(data.id).padStart(5,'0')}`,
-        t: new Date(data.timestamp),
-        src: data.src_ip,
-        dst: data.dst_ip,
-        attack: data.attack_type,
-        method: data.detection_type,
-        score: data.risk_score,
-        risk: data.risk_level,
-        proc: data.processing_time_ms,
-        result: data.attack_type === 'BENIGN' ? 'Normal' : (data.detection_type === 'Isolation Forest' ? 'Unknown Attack' : 'Known Attack'),
-        recommendations: data.recommendations || []
-      };
+      const f = { ...mapIncident(data), recommendations: data.recommendations || [] };
       renderDetailScreen(f);
     })
     .catch(err => console.error("Error fetching detail:", err));
@@ -550,12 +546,12 @@ function renderDetailScreen(f){
   if($('#dStage')) $('#dStage').innerHTML=`
     <div class="stg ${rfAct?'act':''}">
       <h4>ชั้นที่ 1 — Random Forest</h4><div class="sm">Supervised · Known Attacks</div>
-      <div class="row"><span>ผลจำแนก</span><b>${f.attack}</b></div>
+      <div class="row"><span>ผลจำแนก</span><b>${rfAct?f.attack:'BENIGN'}</b></div>
       <div class="row"><span>สรุป</span><b>${rfAct?'พบการโจมตี':'ส่งต่อ'}</b></div>
     </div>
     <div class="stg ${ifAct?'act':''}">
       <h4>ชั้นที่ 2 — Isolation Forest</h4><div class="sm">Unsupervised · Anomaly Detection</div>
-      <div class="row"><span>สรุป</span><b>${ifAct?'พบความผิดปกติ':'ปกติ'}</b></div>
+      <div class="row"><span>สรุป</span><b>${ifAct?'พบความผิดปกติ':rfAct?'ไม่ได้ตรวจ (พบแล้วที่ชั้นที่ 1)':'ปกติ'}</b></div>
     </div>
     <div class="stg act">
       <h4>ผลสรุป</h4><div class="sm">Risk Assessment Engine</div>
