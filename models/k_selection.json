@@ -1,0 +1,14 @@
+{
+  "chosen_k": 40,
+  "best_f1_k": 40,
+  "f1_floor": 0.9959053918838361,
+  "candidates": [
+    20,
+    40,
+    76
+  ],
+  "rule": "smallest k whose validation RF F1 is within 1 bootstrap SE of the best k",
+  "selected_on": "validation",
+  "if_fpr_budget": 0.01,
+  "contamination": 0.009
+}

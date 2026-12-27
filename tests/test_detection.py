@@ -57,7 +57,26 @@ def test_plot_uses_multiclass_results(monkeypatch, tmp_path):
     df.to_csv(tmp_path / "leave_one_attack_out_results.csv", index=False)     # ผล RF สองคลาส ต้องไม่ถูกใช้
     with pytest.raises(SystemExit):
         pc.main()
-    for name in (pc.MAIN_CSV, pc.K40_CSV):
+    for name in (pc.MAIN_CSV, pc.COMPARE_CSV):
         df.to_csv(tmp_path / name, index=False)
     pc.main()
     assert len(list((tmp_path / "plots").glob("*.png"))) == 2
+
+
+def test_choose_k_prefers_smallest_within_one_se():
+    from src.select_k import choose_k
+    rows = [{"k": 20, "RF_F1": 0.9920, "RF_F1_SE": 0.0003}, {"k": 40, "RF_F1": 0.9961, "RF_F1_SE": 0.0002},
+            {"k": 76, "RF_F1": 0.9962, "RF_F1_SE": 0.0002}]
+    assert choose_k(rows)[:2] == (40, 76)
+    rows[1]["RF_F1"] = 0.9950
+    assert choose_k(rows)[0] == 76
+
+
+def test_write_top_k_changes_only_that_line(tmp_path):
+    from switch_k import read_top_k, write_top_k
+    path = tmp_path / "config.py"
+    before = "A = 1\r\nTOP_K_FEATURES = 20\r\nB = 20\r\n".encode()
+    path.write_bytes(before)
+    write_top_k(40, str(path))
+    assert read_top_k(str(path)) == 40
+    assert path.read_bytes() == before.replace(b"FEATURES = 20", b"FEATURES = 40")

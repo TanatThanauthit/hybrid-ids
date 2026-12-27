@@ -1,0 +1,225 @@
+{
+  "k": 40,
+  "seeds": [
+    1,
+    2,
+    42
+  ],
+  "n_classes": 14,
+  "check_against_v2": {
+    "RF_cut": {
+      "rows": 126,
+      "max_abs_diff": 1.1102230246251565e-16
+    },
+    "H0_current": {
+      "rows": 126,
+      "max_abs_diff": 1.1102230246251565e-16
+    }
+  },
+  "picks": [
+    {
+      "for": "H_auto",
+      "held_out_attack": "Bot",
+      "method": "H5_stacked",
+      "budget": 0.01
+    },
+    {
+      "for": "H_auto",
+      "held_out_attack": "DDoS",
+      "method": "H5_stacked",
+      "budget": 0.01
+    },
+    {
+      "for": "H_auto",
+      "held_out_attack": "DoS GoldenEye",
+      "method": "H5_stacked",
+      "budget": 0.01
+    },
+    {
+      "for": "H_auto",
+      "held_out_attack": "DoS Hulk",
+      "method": "H5_stacked",
+      "budget": 0.01
+    },
+    {
+      "for": "H_auto",
+      "held_out_attack": "DoS Slowhttptest",
+      "method": "H5_stacked",
+      "budget": 0.01
+    },
+    {
+      "for": "H_auto",
+      "held_out_attack": "DoS slowloris",
+      "method": "H5_stacked",
+      "budget": 0.01
+    },
+    {
+      "for": "H_auto",
+      "held_out_attack": "FTP-Patator",
+      "method": "H1_residual",
+      "budget": 0.01
+    },
+    {
+      "for": "H_auto",
+      "held_out_attack": "Heartbleed",
+      "method": "H5_stacked",
+      "budget": 0.01
+    },
+    {
+      "for": "H_auto",
+      "held_out_attack": "Infiltration",
+      "method": "H5_stacked",
+      "budget": 0.01
+    },
+    {
+      "for": "H_auto",
+      "held_out_attack": "PortScan",
+      "method": "H5_stacked",
+      "budget": 0.01
+    },
+    {
+      "for": "H_auto",
+      "held_out_attack": "SSH-Patator",
+      "method": "H1_residual",
+      "budget": 0.01
+    },
+    {
+      "for": "H_auto",
+      "held_out_attack": "Web Attack - Brute Force",
+      "method": "H5_stacked",
+      "budget": 0.01
+    },
+    {
+      "for": "H_auto",
+      "held_out_attack": "Web Attack - Sql Injection",
+      "method": "H5_stacked",
+      "budget": 0.01
+    },
+    {
+      "for": "H_auto",
+      "held_out_attack": "Web Attack - XSS",
+      "method": "H5_stacked",
+      "budget": 0.01
+    },
+    {
+      "for": "RF_auto",
+      "held_out_attack": "Bot",
+      "method": "RF_full",
+      "budget": 0.01
+    },
+    {
+      "for": "RF_auto",
+      "held_out_attack": "DDoS",
+      "method": "RF_full",
+      "budget": 0.01
+    },
+    {
+      "for": "RF_auto",
+      "held_out_attack": "DoS GoldenEye",
+      "method": "RF_full",
+      "budget": 0.01
+    },
+    {
+      "for": "RF_auto",
+      "held_out_attack": "DoS Hulk",
+      "method": "RF_full",
+      "budget": 0.01
+    },
+    {
+      "for": "RF_auto",
+      "held_out_attack": "DoS Slowhttptest",
+      "method": "RF_full",
+      "budget": 0.01
+    },
+    {
+      "for": "RF_auto",
+      "held_out_attack": "DoS slowloris",
+      "method": "RF_full",
+      "budget": 0.01
+    },
+    {
+      "for": "RF_auto",
+      "held_out_attack": "FTP-Patator",
+      "method": "RF_full",
+      "budget": 0.01
+    },
+    {
+      "for": "RF_auto",
+      "held_out_attack": "Heartbleed",
+      "method": "RF_full",
+      "budget": 0.01
+    },
+    {
+      "for": "RF_auto",
+      "held_out_attack": "Infiltration",
+      "method": "RF_full",
+      "budget": 0.01
+    },
+    {
+      "for": "RF_auto",
+      "held_out_attack": "PortScan",
+      "method": "RF_full",
+      "budget": 0.01
+    },
+    {
+      "for": "RF_auto",
+      "held_out_attack": "SSH-Patator",
+      "method": "RF_full",
+      "budget": 0.01
+    },
+    {
+      "for": "RF_auto",
+      "held_out_attack": "Web Attack - Brute Force",
+      "method": "RF_full",
+      "budget": 0.01
+    },
+    {
+      "for": "RF_auto",
+      "held_out_attack": "Web Attack - Sql Injection",
+      "method": "RF_full",
+      "budget": 0.01
+    },
+    {
+      "for": "RF_auto",
+      "held_out_attack": "Web Attack - XSS",
+      "method": "RF_full",
+      "budget": 0.01
+    }
+  ],
+  "verdict": "ไม่ชนะ",
+  "checks": {
+    "all": {
+      "H_auto_DR": 0.7014271004118408,
+      "H_auto_FPR": 0.01001715496906314,
+      "RF_full_same_budget_DR": 0.7077739354665642,
+      "diff": -0.006346835054723429,
+      "diff_min_seed": -0.07931617511276072,
+      "extra_test_FPR": -2.6014854037470503e-05,
+      "RF_auto_DR": 0.7077739354665642,
+      "RF_auto_FPR": 0.010043169823100611,
+      "dominated_by_RF_auto": false,
+      "passed": false
+    },
+    "no_rare": {
+      "H_auto_DR": 0.721399474695137,
+      "H_auto_FPR": 0.01001225663543783,
+      "RF_full_same_budget_DR": 0.7277159492679618,
+      "diff": -0.00631647457282476,
+      "diff_min_seed": -0.019572850020673962,
+      "extra_test_FPR": -1.8065080403448924e-05,
+      "RF_auto_DR": 0.7277159492679618,
+      "RF_auto_FPR": 0.010030321715841279,
+      "dominated_by_RF_auto": false,
+      "passed": false
+    }
+  },
+  "picked": {
+    "H_auto": {
+      "H5_stacked @ 1%": 12,
+      "H1_residual @ 1%": 2
+    },
+    "RF_auto": {
+      "RF_full @ 1%": 14
+    }
+  }
+}

@@ -7,10 +7,10 @@
           <div class="set-grid">
             <div class="set-col">
             <div class="card"><div class="card-h"><h3>การแจ้งเตือน</h3></div><div class="card-b">
-              <div class="srow"><div class="l">แจ้งเตือนผ่าน LINE<small>ส่งเข้า LINE Official Account ของทีม · ตั้งค่าที่ไฟล์ .env (LINE_CHANNEL_ACCESS_TOKEN, LINE_USER_ID)</small></div><span class="tag t-n" id="stLine">กำลังตรวจสอบ...</span></div>
-              <div class="srow"><div class="l">แจ้งเตือนผ่านอีเมล<small id="stEmailDesc">ส่งอีเมลเมื่อมีเหตุการณ์ระดับ High ไปยังผู้รับที่ตั้งไว้ในไฟล์ .env (EMAIL_TO)</small></div><span class="tag t-n" id="stEmail">กำลังตรวจสอบ...</span></div>
-              <div class="srow stack"><div class="l">ขีดจำกัดการส่งแจ้งเตือน<small>กันท่วมกล่องข้อความและโควตา · ระบบรวมเหตุการณ์ High เป็นข้อความสรุปยอดทุก ALERT_DIGEST_SEC วินาที (ค่าเริ่มต้น 60) ปรับที่ไฟล์ .env (ALERT_DIGEST_SEC, LINE_MAX_PER_DAY ; ตั้ง ALERT_DIGEST_SEC=0 เพื่อส่งทีละเหตุการณ์โดยใช้ LINE_COOLDOWN_SEC และ EMAIL_COOLDOWN_SEC) เหตุการณ์ทุกรายการยังถูกบันทึกตามปกติ</small></div><span class="mono" id="stLimits" style="text-align:right;white-space:pre-line">—</span></div>
-              <div class="srow"><div class="l">ระดับที่เริ่มแจ้งเตือน<small>เหตุการณ์ Medium/High ถูกบันทึกในฐานข้อมูล ส่วนการแจ้งเตือน LINE/อีเมลส่งเฉพาะ High (กำหนดในระบบ)</small></div><span class="tag t-n">เฉพาะ High</span></div>
+              <div class="srow"><div class="l">แจ้งเตือนผ่าน LINE<small>ส่งเฉพาะเหตุการณ์ระดับ High เข้า LINE Official Account ของทีม · ตั้งค่าที่ไฟล์ .env (LINE_CHANNEL_ACCESS_TOKEN, LINE_USER_ID)</small></div><span class="tag t-n" id="stLine">กำลังตรวจสอบ...</span></div>
+              <div class="srow"><div class="l">แจ้งเตือนผ่านอีเมล<small id="stEmailDesc">ส่งอีเมลสรุปเหตุการณ์ไปยังผู้รับที่ตั้งไว้ในไฟล์ .env (EMAIL_TO)</small></div><span class="tag t-n" id="stEmail">กำลังตรวจสอบ...</span></div>
+              <div class="srow stack"><div class="l">ขีดจำกัดการส่งแจ้งเตือน<small>LINE แจ้งชนิดการโจมตีใหม่ในรอบสรุปถัดไป และสรุปชนิดเดิมซ้ำเป็นช่วง เมื่อครบเพดานต่อวันอีเมลยังส่งต่อ · ปรับที่ไฟล์ .env (ALERT_DIGEST_SEC, LINE_REPEAT_SEC, LINE_MAX_PER_DAY, UNKNOWN_DIGEST_SEC) เหตุการณ์ Medium/High ทุกรายการยังถูกบันทึกตามปกติ</small></div><span class="mono" id="stLimits" style="text-align:right;white-space:pre-line">—</span></div>
+              <div class="srow"><div class="l">เหตุการณ์ที่แจ้งเตือน<small>High: LINE และอีเมล · Unknown ระดับ Medium: อีเมลสรุปแยกอย่างเดียว · การโจมตีที่รู้จักระดับ Medium (เช่น PortScan, Brute Force, Web Attack): บันทึกในฐานข้อมูล ไม่แจ้งเตือน</small></div><span class="tag t-n">High และ Unknown</span></div>
               <div class="srow"><div class="l">เสียงเตือนในหน้าจอ<small>ดังเมื่อพบเหตุการณ์ความเสี่ยงสูง</small></div><span class="tag t-n">ยังไม่เปิดใช้งาน</span></div>
             </div></div>
             <div class="card"><div class="card-h"><h3>บัญชีผู้ดูแลระบบ</h3></div><div class="card-b">

@@ -38,7 +38,7 @@ RISK_MEDIUM = 60
 RISK_HIGH = 90
 
 # --- Top-K Features ---
-TOP_K_FEATURES = 20
+TOP_K_FEATURES = 40
 
 # --- SMOTE (ใช้เฉพาะ Train set) ---
 # คลาสที่มีตัวอย่างน้อยกว่าค่านี้จะถูกเพิ่มด้วย SMOTE จนถึงค่านี้ (ปรับได้ตามที่กำหนดในรายงาน)

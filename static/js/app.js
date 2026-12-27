@@ -820,19 +820,24 @@ function applySystemInfo(info){
   const n = info.notifications || {};
   setBadge('#stLine', n.line ? 'เปิดใช้งานอยู่' : 'ยังไม่ได้ตั้งค่า', n.line ? 't-lo' : 't-md');
   setBadge('#stEmail', n.email ? 'เปิดใช้งานอยู่' : 'ยังไม่ได้ตั้งค่า', n.email ? 't-lo' : 't-md');
-  if (n.digest) setText('#stEmailDesc', (n.digest.enabled
-    ? `ส่งอีเมลสรุปเหตุการณ์ระดับ High ทุก ${n.digest.interval_sec} วินาที (เฉพาะช่วงที่มีเหตุการณ์)`
-    : 'ส่งอีเมลทีละเหตุการณ์ระดับ High ตามขีดจำกัดความถี่ด้านล่าง') + ' ไปยังผู้รับที่ตั้งไว้ในไฟล์ .env (EMAIL_TO)');
+  const every = s => s >= 60 && s % 60 === 0 ? `${s / 60} นาที` : `${s} วินาที`;
+  const un = n.unknown;
+  if (n.digest) {
+    const high = n.digest.enabled ? `สรุปเหตุการณ์ High ทุก ${every(n.digest.interval_sec)}` : 'ส่งเหตุการณ์ High ทีละรายการ';
+    const unk = un && un.interval_sec > 0 ? ` และสรุป Unknown ระดับ Medium แยกอีกฉบับทุก ${every(un.interval_sec)}` : '';
+    setText('#stEmailDesc', `${high}${unk} (ส่งเฉพาะช่วงที่มีเหตุการณ์) ไปยังผู้รับที่ตั้งไว้ในไฟล์ .env (EMAIL_TO)`);
+  }
   const ll = n.line_limits, el = n.email_limits;
   if (ll && el) {
     const dg = n.digest;
     const perType = s => s > 0 ? `1 ข้อความ/${s} วินาที ต่อประเภทโจมตี` : 'ไม่จำกัดความถี่';
     const cap = ll.max_per_day > 0 ? `สูงสุด ${ll.max_per_day}/วัน (วันนี้ส่งแล้ว ${ll.sent_today})` : 'ไม่จำกัดต่อวัน';
+    const unkLimit = un ? (un.interval_sec > 0 ? `\nอีเมล Unknown (Medium): ทุก ${every(un.interval_sec)} · รอส่ง ${un.pending_events} เหตุการณ์` : '\nUnknown (Medium): ปิดการแจ้งเตือน') : '';
     if (dg && dg.enabled) {
-      // โหมดสรุปยอด: รวมเหตุการณ์ High เป็นข้อความสรุป 1 ข้อความต่อช่องทางต่อช่วงเวลา
-      setText('#stLimits', `LINE: สรุปยอดทุก ${dg.interval_sec} วินาที · ${cap} · ข้ามไป ${ll.suppressed}\nอีเมล: สรุปยอดทุก ${dg.interval_sec} วินาที · ข้ามไป ${el.suppressed}\nรอส่ง ${dg.pending_events} เหตุการณ์ · ส่งสรุปแล้ว ${dg.digests_sent} ครั้ง`);
+      const rep = dg.line_repeat_sec > 0 ? `ชนิดใหม่ภายใน ${every(dg.interval_sec)} · ชนิดเดิมซ้ำทุก ${every(dg.line_repeat_sec)}` : `ทุก ${every(dg.interval_sec)}`;
+      setText('#stLimits', `LINE: ${rep}\n${cap} · ข้ามไป ${ll.suppressed}\nอีเมล High: ทุก ${every(dg.interval_sec)} · รอส่ง ${dg.pending_events} เหตุการณ์${unkLimit}`);
     } else {
-      setText('#stLimits', `LINE: ${perType(ll.cooldown_sec)} · ${cap} · ข้ามไป ${ll.suppressed}\nอีเมล: ${perType(el.cooldown_sec).replace('ข้อความ', 'ฉบับ')} · ข้ามไป ${el.suppressed}`);
+      setText('#stLimits', `LINE: ${perType(ll.cooldown_sec)} · ${cap} · ข้ามไป ${ll.suppressed}\nอีเมล: ${perType(el.cooldown_sec).replace('ข้อความ', 'ฉบับ')} · ข้ามไป ${el.suppressed}${unkLimit}`);
     }
   }
   const lineIn = $('#pfLineId'); if (lineIn) lineIn.value = n.line_user_masked || 'ยังไม่ได้ตั้งค่า';

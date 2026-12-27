@@ -613,8 +613,14 @@ def _line_release():
 
 
 def send_line_alert(message: str, incident_id=None, attack_type="", respect_limits=True, digest=False):
-    """respect_limits=False ใช้กับการกด 'ส่งซ้ำ' เอง (ข้าม cooldown/เพดาน แต่ยังนับจำนวนที่ส่ง)
-    digest=True ใช้กับข้อความสรุปยอด (ไม่ตรวจ cooldown ต่อประเภท ตรวจเฉพาะเพดานรายวัน)"""
+    """ส่ง LINE คืน True เมื่อส่งสำเร็จ (รายละเอียดพารามิเตอร์ดู _send_line)"""
+    return _send_line(message, incident_id, attack_type, respect_limits, digest) == "sent"
+
+
+def _send_line(message: str, incident_id=None, attack_type="", respect_limits=True, digest=False):
+    """คืน "sent" / "cooldown" / "cap" / "unconfigured" / "error"
+    respect_limits=False ใช้กับการกด 'ส่งซ้ำ' เอง (ข้าม cooldown/เพดาน แต่ยังนับจำนวนที่ส่ง)
+    digest=True ใช้กับข้อความสรุปยอด (ไม่ตรวจ LINE_COOLDOWN_SEC ตรวจเฉพาะเพดานรายวัน)"""
     global _line_warned
     recipient = "ทีมเฝ้าระวังเครือข่าย"
     reserved = False
@@ -624,7 +630,7 @@ def send_line_alert(message: str, incident_id=None, attack_type="", respect_limi
             if verdict != "ok":
                 if verdict == "cap":   # ไม่ข้ามแบบเงียบ: ให้เห็นในประวัติแจ้งเตือนและกดส่งซ้ำเองได้
                     save_notification_to_db(incident_id, attack_type, recipient, message, "skipped")
-                return False
+                return verdict
             reserved = True
         else:
             with _line_lock:
@@ -635,7 +641,7 @@ def send_line_alert(message: str, incident_id=None, attack_type="", respect_limi
             print("[LINE] ❌ ยังไม่ได้ตั้งค่า LINE_CHANNEL_ACCESS_TOKEN / LINE_USER_ID ในหน้าต่างนี้ จึงส่งแจ้งเตือนไม่ได้")
             _line_warned = True
         save_notification_to_db(incident_id, attack_type, recipient, message, "failed")
-        return False
+        return "unconfigured"
     headers = {"Authorization": f"Bearer {LINE_CHANNEL_ACCESS_TOKEN}", "Content-Type": "application/json"}
     payload = {"to": LINE_USER_ID, "messages": [{"type": "text", "text": message[:5000]}]}
     try:
@@ -646,13 +652,13 @@ def send_line_alert(message: str, incident_id=None, attack_type="", respect_limi
             if reserved:
                 _line_release()
         save_notification_to_db(incident_id, attack_type, recipient, message, status)
-        return resp.status_code == 200
+        return "sent" if status == "success" else "error"
     except Exception as e:
         print(f"[LINE ERROR] {type(e).__name__}: {e}")
         if reserved:
             _line_release()
         save_notification_to_db(incident_id, attack_type, recipient, message, "failed")
-        return False
+        return "error"
 
 
 # ---------------------------------------------------------------------------
@@ -733,18 +739,24 @@ def queue_email_alert(subject: str, body: str, incident_id=None, attack_type="")
 
 
 # ---------------------------------------------------------------------------
-# 5.1.1 ข้อความสรุปยอด (Alert Digest) — รวมแจ้งเตือน LINE และอีเมลเป็นข้อความเดียวทุกช่วงเวลา
+# 5.1.1 ข้อความสรุปยอด (Alert Digest) — ส่งในเธรดเบื้องหลัง ไม่เพิ่มเวลาตอบสนองของการตรวจจับ
 # ---------------------------------------------------------------------------
-#   ALERT_DIGEST_SEC : เก็บเหตุการณ์ระดับ High ไว้แล้วส่งเป็น "ข้อความสรุปยอด" 1 ข้อความต่อช่องทาง ทุกกี่วินาที
-#                      (ค่าเริ่มต้น 60, 0 = ปิดสรุปยอด กลับไปส่งทีละเหตุการณ์แบบเดิมพร้อม cooldown ต่อประเภทการโจมตี)
-# - ถ้าช่วงนั้นไม่มีเหตุการณ์ High จะไม่ส่งอะไร
-# - ทุกเหตุการณ์ยังถูกบันทึกในบันทึกเหตุการณ์ตามปกติ การสรุปยอดมีผลเฉพาะข้อความแจ้งเตือน
-# - เหตุการณ์ที่ค้างในบัฟเฟอร์ตอนปิดเซิร์ฟเวอร์จะไม่ถูกส่ง (ตัวนับและบัฟเฟอร์อยู่ในหน่วยความจำ)
-# - การรวมแจ้งเตือนทำให้ LINE ถูกเรียกในเธรดเบื้องหลัง ไม่เพิ่มเวลาตอบสนองของการตรวจจับอีกต่อไป
+# เหตุการณ์ระดับ High (รวม Unknown Anomaly ที่คะแนนถึงระดับ High)
+#   ALERT_DIGEST_SEC   : รวบรวมแล้วส่งอีเมลสรุป 1 ฉบับทุกช่วงนี้ (ค่าเริ่มต้น 60, 0 = ส่งทีละเหตุการณ์แบบเดิมพร้อม cooldown)
+#   LINE_REPEAT_SEC    : LINE ตรวจทุก ALERT_DIGEST_SEC เช่นกัน แต่ส่งเมื่อมีประเภทการโจมตีที่ยังไม่เคยแจ้งทาง LINE
+#                        หรือแจ้งครั้งล่าสุดนานเกินช่วงนี้แล้วเท่านั้น (ค่าเริ่มต้น 1800, 0 = ส่งทุกช่วงสรุปยอด)
+#                        เหตุการณ์ระหว่างนั้นสะสมไว้แล้วรวมในข้อความ LINE ถัดไป และยังนับเพดาน LINE_MAX_PER_DAY
+# Unknown Anomaly ระดับ Medium
+#   UNKNOWN_DIGEST_SEC : ส่งอีเมลสรุปแยก 1 ฉบับหลังพบเหตุการณ์แรกครบช่วงนี้ ไม่ส่ง LINE (ค่าเริ่มต้น 900, 0 = ไม่แจ้งเตือน)
+# Known Attack ระดับ Medium: บันทึกเหตุการณ์อย่างเดียว ไม่แจ้งเตือน
+# ถ้าไม่มีเหตุการณ์จะไม่ส่งอะไร และเหตุการณ์ที่ค้างในบัฟเฟอร์ตอนปิดเซิร์ฟเวอร์จะไม่ถูกส่ง (ตัวนับและบัฟเฟอร์อยู่ในหน่วยความจำ)
 
 ALERT_DIGEST_SEC = max(0, int(os.environ.get("ALERT_DIGEST_SEC", "60")))
+LINE_REPEAT_SEC = max(0, int(os.environ.get("LINE_REPEAT_SEC", "1800")))
+UNKNOWN_DIGEST_SEC = max(0, int(os.environ.get("UNKNOWN_DIGEST_SEC", "900")))
+LINE_DIGEST_RETRIES = 3       # ส่ง LINE สรุปยอดไม่สำเร็จติดกันครบจำนวนนี้แล้วหยุดลองเอง (กดส่งซ้ำได้ที่ประวัติแจ้งเตือน)
 DIGEST_LIST_MAX = 20          # จำนวนเหตุการณ์ล่าสุดที่แสดงรายตัวในอีเมล
-DIGEST_TYPES_MAX = 8          # จำนวนประเภทการโจมตีที่แสดงในข้อความ LINE
+DIGEST_TYPES_MAX = 8          # จำนวนประเภทการโจมตีที่แสดงในข้อความ
 _digest_lock = threading.Lock()
 _digest_sent = 0
 _digest_thread = None
@@ -755,20 +767,49 @@ def _digest_empty():
             "first_ts": None, "last_ts": None, "first_id": None, "last_id": None}
 
 
-_digest = _digest_empty()
+_digest = _digest_empty()            # High รอสรุปยอดรอบถัดไป
+_line_pending = _digest_empty()      # High ที่ยังไม่ได้แจ้งทาง LINE (ใช้ในเธรดสรุปยอดเท่านั้น)
+_line_reported = {}                  # ประเภทการโจมตี -> เวลาที่แจ้งทาง LINE ครั้งล่าสุด (monotonic)
+_line_errors = 0
+_unknown = _digest_empty()           # Unknown Anomaly ระดับ Medium รออีเมลสรุปแยก
+_unknown_since = None                # เวลา (monotonic) ของเหตุการณ์แรกในบัฟเฟอร์ _unknown
 
 
-def digest_add(timestamp, attack_type, src_ip, dst_ip, risk_score, incident_id):
-    """เพิ่มเหตุการณ์ High ลงบัฟเฟอร์สรุปยอด (เรียกในคำขอตรวจจับ ใช้เวลาน้อยมาก ไม่เรียกเครือข่าย)"""
+def _digest_put(d, timestamp, attack_type, src_ip, dst_ip, risk_score, incident_id):
+    d["count"] += 1
+    d["types"][attack_type] += 1
+    d["src"][src_ip] += 1
+    d["events"].append((timestamp, attack_type, src_ip, dst_ip, risk_score, incident_id))
+    if d["first_ts"] is None:
+        d["first_ts"], d["first_id"] = timestamp, incident_id
+    d["last_ts"], d["last_id"] = timestamp, incident_id
+
+
+def _digest_merge(d, new):
+    """รวม new (เหตุการณ์ใหม่กว่า) เข้ากับ d"""
+    d["count"] += new["count"]
+    d["types"].update(new["types"])
+    d["src"].update(new["src"])
+    d["events"].extend(new["events"])
+    if d["first_ts"] is None:
+        d["first_ts"], d["first_id"] = new["first_ts"], new["first_id"]
+    d["last_ts"], d["last_id"] = new["last_ts"], new["last_id"]
+
+
+def digest_add(*event):
+    """เพิ่มเหตุการณ์ High ลงบัฟเฟอร์สรุปยอด (เรียกในคำขอตรวจจับ ใช้เวลาน้อยมาก ไม่เรียกเครือข่าย)
+    event = (timestamp, attack_type, src_ip, dst_ip, risk_score, incident_id)"""
     with _digest_lock:
-        d = _digest
-        d["count"] += 1
-        d["types"][attack_type] += 1
-        d["src"][src_ip] += 1
-        d["events"].append((timestamp, attack_type, src_ip, dst_ip, risk_score, incident_id))
-        if d["first_ts"] is None:
-            d["first_ts"], d["first_id"] = timestamp, incident_id
-        d["last_ts"], d["last_id"] = timestamp, incident_id
+        _digest_put(_digest, *event)
+
+
+def unknown_add(*event):
+    """เพิ่ม Unknown Anomaly ระดับ Medium ลงบัฟเฟอร์อีเมลสรุปแยก (พารามิเตอร์เหมือน digest_add)"""
+    global _unknown_since
+    with _digest_lock:
+        if _unknown_since is None:
+            _unknown_since = time.monotonic()
+        _digest_put(_unknown, *event)
 
 
 def digest_pending():
@@ -776,64 +817,114 @@ def digest_pending():
         return _digest["count"]
 
 
-def _digest_compose(d):
-    """สร้างข้อความสรุปยอดสำหรับ LINE (ย่อ) และอีเมล (มีรายการเหตุการณ์ล่าสุด)"""
-    n = d["count"]
+def unknown_pending():
+    with _digest_lock:
+        return _unknown["count"]
+
+
+def _digest_summary(d, title):
+    """ส่วนหัวของข้อความสรุป ใช้ร่วมกันทั้ง LINE และอีเมล"""
     id_range = f"#{d['first_id']}" if d["first_id"] == d["last_id"] else f"#{d['first_id']}–#{d['last_id']}"
     types = d["types"].most_common()
     type_lines = [f"- {t}: {c}" for t, c in types[:DIGEST_TYPES_MAX]]
     if len(types) > DIGEST_TYPES_MAX:
         type_lines.append(f"- อื่น ๆ: {sum(c for _, c in types[DIGEST_TYPES_MAX:])}")
     top_src = ", ".join(f"{ip} ({c})" for ip, c in d["src"].most_common(3))
-    head = (f"ช่วงเวลา: {d['first_ts']} ถึง {d['last_ts']}\n"
-            f"ภัยระดับ High: {n} เหตุการณ์ (IP ต้นทางไม่ซ้ำ {len(d['src'])} IP)\n"
-            "ประเภทการโจมตี:\n" + "\n".join(type_lines) + "\n"
+    return (f"ช่วงเวลา: {d['first_ts']} ถึง {d['last_ts']}\n"
+            f"{title}: {d['count']} เหตุการณ์ (IP ต้นทางไม่ซ้ำ {len(d['src'])} IP)\n"
+            "ประเภท:\n" + "\n".join(type_lines) + "\n"
             f"IP ต้นทางสูงสุด: {top_src}\n"
             f"รหัสเหตุการณ์: {id_range}\n")
-    line_msg = ("[NIDS สรุปยอดแจ้งเตือน]\n" + head + "ดูรายละเอียดที่หน้าบันทึกเหตุการณ์")[:5000]
+
+
+def _digest_events(d):
+    """รายการเหตุการณ์ล่าสุดสำหรับอีเมล"""
     shown = list(d["events"])
     rows = "\n".join(f"{ts}  {t}  {s} -> {dst}  คะแนน {sc}  #{iid}" for ts, t, s, dst, sc, iid in shown)
-    more = f"\nและอีก {n - len(shown)} เหตุการณ์ (ดูทั้งหมดที่หน้าบันทึกเหตุการณ์)" if n > len(shown) else ""
-    email_body = ("[NIDS Alert] สรุปยอดภัยคุกคามระดับสูง\n" + head +
-                  f"\nเหตุการณ์ล่าสุด (สูงสุด {DIGEST_LIST_MAX} รายการ):\n" + rows + more)
-    email_subject = f"[NIDS Alert] สรุปยอด {n} เหตุการณ์ระดับ High"
-    return line_msg, email_subject, email_body
+    rest = d["count"] - len(shown)
+    more = f"\nและอีก {rest} เหตุการณ์ (ดูทั้งหมดที่หน้าบันทึกเหตุการณ์)" if rest > 0 else ""
+    return f"\nเหตุการณ์ล่าสุด (สูงสุด {DIGEST_LIST_MAX} รายการ):\n" + rows + more
 
 
 def _digest_flush():
-    """ส่งสรุปยอดที่สะสมไว้ (ถ้ามี) ผ่าน LINE และอีเมล คืนค่า True ถ้ามีการส่ง"""
+    """ส่งอีเมลสรุปของเหตุการณ์ High ที่สะสมไว้ แล้วส่ง LINE ถ้าถึงเงื่อนไข คืน True ถ้ามีเหตุการณ์ High ใหม่ในรอบนี้"""
     global _digest, _digest_sent
     with _digest_lock:
         d = _digest
-        if d["count"] == 0:
-            return False
         _digest = _digest_empty()
-    line_msg, email_subject, email_body = _digest_compose(d)
-    label = f"สรุปยอด {d['count']} เหตุการณ์"
-    # incident_id ของรายการสรุปยอด = เหตุการณ์ล่าสุดในช่วงนั้น (รหัสทั้งช่วงอยู่ในข้อความ)
-    send_line_alert(line_msg, incident_id=d["last_id"], attack_type=label, digest=True)
-    if EMAIL_ENABLED:
-        _email_executor.submit(deliver_email_alert, email_subject, email_body, d["last_id"], label)
-    _digest_sent += 1
+    if d["count"]:
+        _digest_merge(_line_pending, d)
+        if EMAIL_ENABLED:
+            body = "[NIDS Alert] สรุปยอดภัยคุกคามระดับสูง\n" + _digest_summary(d, "ภัยระดับ High") + _digest_events(d)
+            # incident_id ของรายการสรุปยอด = เหตุการณ์ล่าสุดในช่วงนั้น (รหัสทั้งช่วงอยู่ในข้อความ)
+            _email_executor.submit(deliver_email_alert, f"[NIDS Alert] สรุปยอด {d['count']} เหตุการณ์ระดับ High",
+                                   body, d["last_id"], f"สรุปยอด {d['count']} เหตุการณ์")
+        _digest_sent += 1
+    _line_flush()
+    return d["count"] > 0
+
+
+def _line_due(now):
+    """มีประเภทการโจมตีรอแจ้งที่ยังไม่เคยแจ้งทาง LINE หรือแจ้งครั้งล่าสุดครบ LINE_REPEAT_SEC แล้ว"""
+    return any(t not in _line_reported or now - _line_reported[t] >= LINE_REPEAT_SEC for t in _line_pending["types"])
+
+
+def _line_flush():
+    """ส่ง LINE สรุปของเหตุการณ์ High ที่ยังไม่ได้แจ้ง เมื่อ _line_due ข้อความเดียวรวมทุกประเภทที่รออยู่"""
+    global _line_pending, _line_errors
+    now = time.monotonic()
+    if not _line_due(now):
+        return False
+    d = _line_pending
+    msg = "[NIDS สรุปยอดแจ้งเตือน]\n" + _digest_summary(d, "ภัยระดับ High") + "ดูรายละเอียดที่หน้าบันทึกเหตุการณ์"
+    result = _send_line(msg[:5000], incident_id=d["last_id"], attack_type=f"สรุปยอด {d['count']} เหตุการณ์", digest=True)
+    if result == "error":
+        _line_errors += 1
+        if _line_errors < LINE_DIGEST_RETRIES:
+            return False                       # เก็บไว้ลองใหม่ในรอบถัดไป
+    # ครบเพดาน / ไม่ได้ตั้งค่า LINE / ล้มเหลวครบจำนวนครั้ง: อยู่ในประวัติแจ้งเตือนแล้ว จึงเริ่มนับช่วงใหม่เหมือนส่งสำเร็จ
+    _line_errors = 0
+    for attack_type in d["types"]:
+        _line_reported[attack_type] = now
+    _line_pending = _digest_empty()
+    return result == "sent"
+
+
+def _unknown_flush():
+    """ส่งอีเมลสรุป Unknown Anomaly ระดับ Medium เมื่อครบ UNKNOWN_DIGEST_SEC นับจากเหตุการณ์แรกในบัฟเฟอร์"""
+    global _unknown, _unknown_since
+    with _digest_lock:
+        if _unknown_since is None or time.monotonic() - _unknown_since < UNKNOWN_DIGEST_SEC:
+            return False
+        d = _unknown
+        _unknown, _unknown_since = _digest_empty(), None
+    if not EMAIL_ENABLED:
+        return False
+    body = ("[NIDS] พบพฤติกรรมน่าสงสัย ควรตรวจสอบ\n" + _digest_summary(d, "ความผิดปกติระดับ Medium") +
+            "Isolation Forest พบว่าทราฟฟิกต่างจากปกติแต่ไม่ตรงกับการโจมตีที่รู้จัก อาจเป็นการโจมตีใหม่หรือการเตือนผิด\n" +
+            _digest_events(d))
+    _email_executor.submit(deliver_email_alert, f"[NIDS] พบพฤติกรรมน่าสงสัย ควรตรวจสอบ ({d['count']} เหตุการณ์)",
+                           body, d["last_id"], f"พฤติกรรมน่าสงสัย {d['count']} เหตุการณ์")
     return True
 
 
 def _digest_loop():
     nxt = time.monotonic() + ALERT_DIGEST_SEC
     while True:
-        time.sleep(max(0.2, min(1.0, nxt - time.monotonic())))
-        now = time.monotonic()
-        if now >= nxt:
-            nxt = max(nxt + ALERT_DIGEST_SEC, now + 1)
-            try:
+        time.sleep(1.0 if ALERT_DIGEST_SEC == 0 else max(0.2, min(1.0, nxt - time.monotonic())))
+        try:
+            _unknown_flush()
+            now = time.monotonic()
+            if ALERT_DIGEST_SEC > 0 and now >= nxt:
+                nxt = max(nxt + ALERT_DIGEST_SEC, now + 1)
                 _digest_flush()
-            except Exception as e:
-                print(f"[DIGEST ERROR] {type(e).__name__}: {e}")
+        except Exception as e:
+            print(f"[DIGEST ERROR] {type(e).__name__}: {e}")
 
 
 def start_digest_thread():
     global _digest_thread
-    if ALERT_DIGEST_SEC > 0 and _digest_thread is None:
+    if (ALERT_DIGEST_SEC > 0 or UNKNOWN_DIGEST_SEC > 0) and _digest_thread is None:
         _digest_thread = threading.Thread(target=_digest_loop, name="alert-digest", daemon=True)
         _digest_thread.start()
 
@@ -1416,8 +1507,11 @@ def simulate_traffic():
     log_entry["database_logging_time_ms"] = round(database_logging_ms, 2)
 
     notification_start = time.perf_counter()
-    if result["risk_level"] == "High" and inc_id is not None and ALERT_DIGEST_SEC > 0:
-        # โหมดสรุปยอด: เก็บเข้าบัฟเฟอร์ แล้วเธรดเบื้องหลังส่งเป็นข้อความสรุปทุก ALERT_DIGEST_SEC วินาที
+    if (result["risk_level"] == "Medium" and result["detection_type"] == "Unknown Attack"
+            and inc_id is not None and UNKNOWN_DIGEST_SEC > 0):
+        unknown_add(curr_time, result["attack_type"], src_ip, dst_ip, result["risk_score"], inc_id)
+    elif result["risk_level"] == "High" and inc_id is not None and ALERT_DIGEST_SEC > 0:
+        # โหมดสรุปยอด: เก็บเข้าบัฟเฟอร์ แล้วเธรดเบื้องหลังส่งเป็นข้อความสรุป (ดูหัวข้อ 5.1.1)
         digest_add(curr_time, result["attack_type"], src_ip, dst_ip, result["risk_score"], inc_id)
     elif result["risk_level"] == "High" and inc_id is not None:
         alert_msg = f"[NIDS Alert]\nTime: {curr_time}\nType: {result['attack_type']}\nSource IP: {src_ip}\nRisk: High"
@@ -1593,7 +1687,9 @@ def system_info():
     info["notifications"]["email_limits"] = {"cooldown_sec": ALERT_DIGEST_SEC if ALERT_DIGEST_SEC > 0 else EMAIL_COOLDOWN_SEC,
                                              "suppressed": _email_suppressed}
     info["notifications"]["digest"] = {"enabled": ALERT_DIGEST_SEC > 0, "interval_sec": ALERT_DIGEST_SEC,
-                                       "pending_events": digest_pending(), "digests_sent": _digest_sent}
+                                       "pending_events": digest_pending(), "digests_sent": _digest_sent,
+                                       "line_repeat_sec": LINE_REPEAT_SEC}
+    info["notifications"]["unknown"] = {"interval_sec": UNKNOWN_DIGEST_SEC, "pending_events": unknown_pending()}
     return jsonify(info)
 
 
@@ -2028,14 +2124,16 @@ if __name__ == "__main__":
     if _r is not None and check_password_hash(_r["password_hash"], "admin1234"):
         print("⚠️ บัญชี admin@nids.local ยังใช้รหัสผ่านเริ่มต้น admin1234 — กรุณาเปลี่ยนที่หน้าโปรไฟล์")
     if ALERT_DIGEST_SEC > 0:
-        print(f"Alert Mode: DIGEST — รวมแจ้งเตือน High เป็นข้อความสรุปยอดทุก {ALERT_DIGEST_SEC} วินาที (ALERT_DIGEST_SEC) ทั้ง LINE และอีเมล")
-        print("LINE Limits: เพดาน " + (f"{LINE_MAX_PER_DAY} ข้อความ/วัน" if LINE_MAX_PER_DAY > 0 else "ไม่จำกัดต่อวัน") + " (LINE_MAX_PER_DAY) ข้อความสรุปยอดไม่ตรวจ cooldown ต่อประเภท")
+        print(f"Alert Mode: DIGEST — อีเมลสรุปเหตุการณ์ High ทุก {ALERT_DIGEST_SEC} วินาที (ALERT_DIGEST_SEC)")
+        print(f"LINE Digest: แจ้งประเภทการโจมตีใหม่ในรอบสรุปถัดไป ประเภทเดิมสรุปซ้ำไม่ถี่กว่าทุก {LINE_REPEAT_SEC} วินาที (LINE_REPEAT_SEC)")
+        print("LINE Limits: เพดาน " + (f"{LINE_MAX_PER_DAY} ข้อความ/วัน" if LINE_MAX_PER_DAY > 0 else "ไม่จำกัดต่อวัน") + " (LINE_MAX_PER_DAY)")
     else:
         print("Alert Mode: IMMEDIATE — ส่งทีละเหตุการณ์ (ALERT_DIGEST_SEC=0)")
         print(f"LINE Limits: cooldown {LINE_COOLDOWN_SEC} วินาที/ประเภทโจมตี, เพดาน " + (f"{LINE_MAX_PER_DAY} ข้อความ/วัน" if LINE_MAX_PER_DAY > 0 else "ไม่จำกัดต่อวัน") + " (LINE_COOLDOWN_SEC, LINE_MAX_PER_DAY)")
         print(f"Email Limits: cooldown {EMAIL_COOLDOWN_SEC} วินาที/ประเภทโจมตี (EMAIL_COOLDOWN_SEC)")
     if ALERT_DIGEST_SEC == 0 and EMAIL_ENABLED and EMAIL_COOLDOWN_SEC < 10:
         print("⚠️ EMAIL_COOLDOWN_SEC ต่ำมาก — จะส่งอีเมลเกือบทุกเหตุการณ์ High อาจท่วมกล่องจดหมายหรือถูก SMTP จำกัดโควตา (ค่าแนะนำ 60)")
+    print("Unknown Anomaly (Medium):", f"อีเมลสรุปแยกทุก {UNKNOWN_DIGEST_SEC} วินาที ไม่ส่ง LINE (UNKNOWN_DIGEST_SEC)" if UNKNOWN_DIGEST_SEC > 0 else "ไม่แจ้งเตือน (UNKNOWN_DIGEST_SEC=0)")
     print("Latency Measurement: ENABLED")
     print("Processing Target: <= 750 ms")
     print("End-to-End Target: <= 1000 ms")

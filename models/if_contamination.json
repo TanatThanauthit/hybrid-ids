@@ -1,5 +1,5 @@
 {
-  "contamination": 0.008,
+  "contamination": 0.009,
   "criterion": "largest contamination with Hybrid FPR <= budget on validation set",
   "fpr_budget": 0.01,
   "grid": [
