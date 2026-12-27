@@ -176,11 +176,11 @@ python app.py
 |---|---|---|
 | `ablation_study` | เปรียบเทียบ RF / IF / Hybrid (RF→IF) และแบบ IF→RF, เวลาต่อ flow | `ablation_results.csv`, `ablation_per_class.csv` |
 | `leave_one_attack_out --rf multiclass` | **ผลหลัก (k = 40):** ประเมิน Unknown Attack แบบ Leave-One-Attack-Out ด้วย RF หลายคลาส + SMOTE ต่อคลาส (ตรงกับระบบที่ใช้งาน) และกวาดค่า contamination | `leave_one_attack_out_results_mc.csv`, `leave_one_attack_out_sweep_mc.csv` |
-| `leave_one_attack_out [--k N]` | การวิเคราะห์ความไว: RF แบบสองคลาส (ไม่ระบุ `--rf`) เปลี่ยนจำนวนคุณลักษณะด้วย `--k` | `leave_one_attack_out_results.csv`, `..._k20.csv`, `..._k40.csv`, `..._sweep*.csv` |
+| `leave_one_attack_out --k N` | การวิเคราะห์ความไว: RF แบบสองคลาส (ไม่ระบุ `--rf`) ที่ k = 20 และ 40 | `leave_one_attack_out_results_k20.csv`, `leave_one_attack_out_results_k40.csv`, `leave_one_attack_out_sweep_k20.csv`, `leave_one_attack_out_sweep_k40.csv` |
 | `leave_one_attack_out --k 20 --rf multiclass` | ผลเปรียบเทียบ: จำนวนคุณลักษณะ 20 ด้วย RF หลายคลาส (เทียบกับผลหลักที่ k = 40 ได้ตรง) | `leave_one_attack_out_results_k20_mc.csv`, `leave_one_attack_out_sweep_k20_mc.csv` |
 | `select_k` | เลือกจำนวนคุณลักษณะ (20 / 40 / 76) จาก Validation set | `k_selection.json`, `k_selection_validation.csv`, `k_comparison_test.csv` |
 | `compare_smote` | เปรียบเทียบผลเมื่อมี/ไม่มี SMOTE | `smote_comparison*.csv` |
-| `feature_count_ablation [--ks 20,40,76]` | ผลเมื่อเปลี่ยนจำนวนคุณลักษณะ | `feature_count_ablation*.csv` |
+| `feature_count_ablation [--ks 20,40,76]` | ผลเมื่อเปลี่ยนจำนวนคุณลักษณะ (ผลในรายงานใช้ `k_comparison_test*.csv` จาก `select_k`) | `feature_count_ablation*.csv` (ได้เมื่อรันสคริปต์ ไม่ได้เก็บใน repo) |
 | `leakage_check`, `duplicate_conflict_check`, `feature_conflict_compare` | ตรวจแถวซ้ำ ป้ายขัดแย้ง และความมั่นใจ | `*.json` |
 | `preprocessing_class_counts`, `port_dedup_effect` | จำนวนแถวต่อคลาสในแต่ละขั้นเตรียมข้อมูล, ผลของการตัดพอร์ตต่อการลบแถวซ้ำ | `*.csv` |
 | `diagnose_if` | วินิจฉัย IF หลายรูปแบบ (ฝึกบน Train เลือกบน Validation) | `if_diagnosis*.csv` |
@@ -238,7 +238,7 @@ python -m pytest
 | `ล็อกอินผิดหลายครั้งเกินไป` (429) | รอ 10 นาทีหรือรีสตาร์ท `app.py` |
 | ล็อกอินไม่ได้ (401) | ตรวจบรรทัด `Database:` ใน banner ว่าเป็นไฟล์ที่ต้องการ (อาจมีตัวแปร `NIDS_DB_PATH` ค้างอยู่ในหน้าต่าง PowerShell) |
 | ลืมรหัสผ่านและอีเมลรีเซ็ตใช้ไม่ได้ | หยุดเซิร์ฟเวอร์ แล้วรัน `python reset_admin.py` (พิมพ์รหัสแบบไม่แสดงบนจอ และ session เดิมจะใช้ไม่ได้) |
-| หน้าฝึกโมเดลแสดง — | ไม่พบ `models\test_metrics.json` หรือ `leave_one_attack_out_results.csv` ให้รัน `main_train.py` / `src.leave_one_attack_out` |
+| หน้าฝึกโมเดลแสดง — | ไม่พบ `models\test_metrics.json` หรือ `models\leave_one_attack_out_results_mc.csv` ให้รัน `python main_train.py` / `python -m src.leave_one_attack_out --rf multiclass` |
 | `/api/simulate_traffic` ตอบ 503 | ไม่พบโมเดล (`rf_model.pkl`, `if_model.pkl`) หรือ `test_split.pkl` ให้รัน `main_train.py` |
 | กราฟหรือฟอนต์ไม่ขึ้นเมื่อออฟไลน์ | รัน `python vendor_assets.py` ขณะต่ออินเทอร์เน็ต |
 | หน้าเว็บแสดงแบบเก่า | กด Ctrl+F5 |
