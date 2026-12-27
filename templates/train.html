@@ -3,7 +3,7 @@
 {% block content %}
         <!-- MODEL TRAINING INFO VIEW -->
         <section class="view on" id="vTrain">
-          <div class="vh"><div><h1>ฝึกโมเดล</h1><p>ข้อมูลการฝึกและผลประเมินของโมเดลที่ใช้งานอยู่ (Random Forest + Isolation Forest จากชุดข้อมูล CICIDS2017)</p></div></div>
+          <div class="vh"><div><h1>ฝึกโมเดล</h1><p>การตั้งค่าและผลประเมินของโมเดลที่ใช้งานอยู่</p></div></div>
           <div class="grid-2">
             <div class="card">
               <div class="card-h"><h3>การตั้งค่าที่ใช้ฝึก</h3><span class="tag t-n" id="trainTag">—</span></div>
@@ -14,7 +14,7 @@
                 <div class="srow"><div class="l">จัดการข้อมูลไม่สมดุล<small>SMOTE เฉพาะชุด Train เพิ่มคลาสที่มีน้อยกว่าเป้าหมายต่อคลาส</small></div><span class="mono" id="trSmote">—</span></div>
                 <div class="srow"><div class="l">Random Forest<small>แบบ multi-class ระบุชนิดการโจมตีได้</small></div><span class="mono" id="trRf">—</span></div>
                 <div class="srow"><div class="l">Isolation Forest<small>ฝึกเฉพาะทราฟฟิกปกติ · ค่า contamination เลือกจาก Validation โดย Hybrid FPR ไม่เกิน <span id="trBudget">—</span></small></div><span class="mono" id="trCont">—</span></div>
-                <button class="btn block" id="btnTrain" disabled style="margin-top:16px">การฝึกผ่านหน้าเว็บ ยังไม่เปิดใช้งาน</button>
+                <button class="btn block" id="btnTrain" disabled>การฝึกผ่านหน้าเว็บ ยังไม่เปิดใช้งาน</button>
                 <div class="hint" id="trainLog">ฝึกโมเดลใหม่ด้วยคำสั่ง <b>python main_train.py</b> จากโฟลเดอร์หลักของโปรเจกต์ แล้วรีสตาร์ทเซิร์ฟเวอร์</div>
               </div>
             </div>
@@ -33,11 +33,11 @@
                   <tr><td>Unknown Attack Detection Rate</td><td data-u="Random Forest">—</td><td data-u="Isolation Forest">—</td><td data-u="Hybrid (RF -> IF)">—</td></tr>
                 </tbody>
               </table></div>
-              <div class="card-b" style="border-top:1px solid var(--line-2);color:var(--muted);font-size:12.5px;line-height:1.7" id="trMetricNote">
+              <details class="note"><summary>ที่มาของตัวเลข</summary><p id="trMetricNote">
                 ตัวเลขอ่านจากไฟล์ผลที่ main_train.py บันทึกไว้ (models/test_metrics.json) บน Test set ที่โมเดลไม่เคยเห็นตอนฝึก ·
                 Unknown Attack Detection Rate คือค่าเฉลี่ยของ Detection Rate จากการทดลอง Leave-One-Attack-Out (<span id="trLoaoN">—</span> ชนิดการโจมตี) ซึ่งเป็นการทดลองแยกต่างหาก ไม่ได้วัดบน Test set ชุดเดียวกัน · ผลหลักอ่านจาก leave_one_attack_out_results_mc.csv (RF หลายคลาส + SMOTE ต่อคลาส เช่นเดียวกับระบบที่ใช้งาน) หากไม่พบไฟล์นี้จะใช้ผลเดิมจาก RF สองคลาสแทน ·
                 ROC-AUC และ PR-AUC (Attack เป็นคลาสบวก) อ่านจาก models/extra_metrics.json ซึ่งสร้างด้วย extra_metrics.py ระบบ Hybrid ตัดสินแบบ 0/1 จึงไม่มีค่า AUC ถ้าไม่พบไฟล์จะแสดง —
-              </div>
+              </p></details>
             </div>
           </div>
         </section>

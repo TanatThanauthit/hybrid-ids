@@ -3,13 +3,13 @@
 {% block content %}
         <!-- SETTINGS VIEW -->
         <section class="view on" id="vSet">
-          <div class="vh"><div><h1>ตั้งค่า</h1><p>สถานะการแจ้งเตือน เกณฑ์การตรวจจับ และการจัดการข้อมูล · ค่าที่ปรับผ่านหน้าเว็บได้ตอนนี้มีเฉพาะความเร็วทราฟฟิกจำลองและการจัดการข้อมูล ส่วนอื่นอ่านค่าจริงจากระบบ</p></div></div>
+          <div class="vh"><div><h1>ตั้งค่า</h1><p>สถานะการแจ้งเตือน การตรวจจับ และข้อมูลของระบบ</p></div></div>
           <div class="set-grid">
             <div class="set-col">
             <div class="card"><div class="card-h"><h3>การแจ้งเตือน</h3></div><div class="card-b">
               <div class="srow"><div class="l">แจ้งเตือนผ่าน LINE<small>ส่งเฉพาะเหตุการณ์ระดับ High เข้า LINE Official Account ของทีม · ตั้งค่าที่ไฟล์ .env (LINE_CHANNEL_ACCESS_TOKEN, LINE_USER_ID)</small></div><span class="tag t-n" id="stLine">กำลังตรวจสอบ...</span></div>
               <div class="srow"><div class="l">แจ้งเตือนผ่านอีเมล<small id="stEmailDesc">ส่งอีเมลสรุปเหตุการณ์ไปยังผู้รับที่ตั้งไว้ในไฟล์ .env (EMAIL_TO)</small></div><span class="tag t-n" id="stEmail">กำลังตรวจสอบ...</span></div>
-              <div class="srow stack"><div class="l">ขีดจำกัดการส่งแจ้งเตือน<small>LINE แจ้งชนิดการโจมตีใหม่ในรอบสรุปถัดไป และสรุปชนิดเดิมซ้ำเป็นช่วง เมื่อครบเพดานต่อวันอีเมลยังส่งต่อ · ปรับที่ไฟล์ .env (ALERT_DIGEST_SEC, LINE_REPEAT_SEC, LINE_MAX_PER_DAY, UNKNOWN_DIGEST_SEC) เหตุการณ์ Medium/High ทุกรายการยังถูกบันทึกตามปกติ</small></div><span class="mono" id="stLimits" style="text-align:right;white-space:pre-line">—</span></div>
+              <div class="srow stack"><div class="l">ขีดจำกัดการส่งแจ้งเตือน<small>LINE แจ้งชนิดการโจมตีใหม่ในรอบสรุปถัดไป และสรุปชนิดเดิมซ้ำเป็นช่วง เมื่อครบเพดานต่อวันอีเมลยังส่งต่อ · ปรับที่ไฟล์ .env (ALERT_DIGEST_SEC, LINE_REPEAT_SEC, LINE_MAX_PER_DAY, UNKNOWN_DIGEST_SEC) เหตุการณ์ Medium/High ทุกรายการยังถูกบันทึกตามปกติ</small></div><span class="mono" id="stLimits">—</span></div>
               <div class="srow"><div class="l">เหตุการณ์ที่แจ้งเตือน<small>High: LINE และอีเมล · Unknown ระดับ Medium: อีเมลสรุปแยกอย่างเดียว · การโจมตีที่รู้จักระดับ Medium (เช่น PortScan, Brute Force, Web Attack): บันทึกในฐานข้อมูล ไม่แจ้งเตือน</small></div><span class="tag t-n">High และ Unknown</span></div>
               <div class="srow"><div class="l">เสียงเตือนในหน้าจอ<small>ดังเมื่อพบเหตุการณ์ความเสี่ยงสูง</small></div><span class="tag t-n">ยังไม่เปิดใช้งาน</span></div>
             </div></div>
@@ -24,7 +24,7 @@
               <div class="srow"><div class="l">ส่งต่อ Isolation Forest เมื่อ RF บอกว่าปกติ<small>หัวใจของกลไก Cascade (RF → IF)</small></div><span class="tag t-lo">เปิดอยู่เสมอ</span></div>
               <div class="srow"><div class="l">แหล่งข้อมูลทราฟฟิก<small>ต้นแบบนี้เล่นซ้ำ (Replay) ข้อมูลทดสอบจาก CICIDS2017 การดักจับแพ็กเก็ตจริงจากเครือข่ายยังไม่เปิดใช้งาน</small></div><span class="tag t-n">ยังไม่เปิดใช้งาน</span></div>
               <div class="srow"><div class="l">ความเร็วทราฟฟิกจำลอง<small>จำค่าไว้ในเบราว์เซอร์นี้ และมีผลกับทุกหน้า</small></div>
-                <select id="setSpeed" style="padding:8px 11px;border:1.5px solid var(--line);border-radius:9px;font-size:13px"><option value="1600">ช้า</option><option value="900" selected>ปกติ</option><option value="350">เร็ว</option></select></div>
+                <select id="setSpeed" aria-label="ความเร็วทราฟฟิกจำลอง"><option value="1600">ช้า</option><option value="900" selected>ปกติ</option><option value="350">เร็ว</option></select></div>
             </div></div>
             <div class="card"><div class="card-h"><h3>ข้อมูลและระบบ</h3></div><div class="card-b">
               <div class="srow"><div class="l">เวอร์ชันระบบ</div><span class="mono">1.0.0</span></div>

@@ -6,7 +6,7 @@
           <p class="sub">ระบบนี้เปิดให้เฉพาะผู้ดูแลระบบเท่านั้น</p>
 
           <!-- กล่องแจ้งผล: สีแดง = ผิดพลาด, สีส้ม = บัญชียังไม่ได้ยืนยันอีเมล (HTTP 403) -->
-          <div class="err" id="loginErr" style="display:none; color: #C8102E; margin-bottom: 15px; font-size: 14px; font-weight: 500;"></div>
+          <div class="err" id="loginErr"></div>
 
           <div class="field">
             <label for="liEmail">อีเมล</label>
@@ -34,7 +34,7 @@
     const btn = document.getElementById('btnLoginForce');
 
     errBox.style.display = 'none';
-    errBox.style.color = '#C8102E';
+    errBox.style.color = 'var(--danger)';
 
     if (!email || !password) {
       errBox.textContent = 'กรุณากรอกอีเมลและรหัสผ่านให้ครบถ้วน';
@@ -60,7 +60,7 @@
         setTimeout(() => { location.href = data.redirect || '/dashboard'; }, 800);
       } else {
         // 403 = รหัสผ่านถูกแต่ยังไม่ได้ยืนยันอีเมล (ระบบส่งลิงก์ยืนยันให้ใหม่แล้ว) แสดงเป็นสีเตือน ไม่ใช่ข้อผิดพลาด
-        if (res.status === 403) errBox.style.color = '#B4690E';
+        if (res.status === 403) errBox.style.color = 'var(--warn)';
         errBox.textContent = data.error || 'อีเมลหรือรหัสผ่านไม่ถูกต้อง';
         errBox.style.display = 'block';
         btn.disabled = false;

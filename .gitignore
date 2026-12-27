@@ -62,3 +62,5 @@ app_before_*.py
 
 # Local backup files
 *_backup_*.db
+*.db-wal
+*.db-shm

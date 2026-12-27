@@ -1,0 +1,9 @@
+{% extends "base_auth.html" %}
+{% block title %}ยืนยันอีเมล{% endblock %}
+{% block auth_form %}
+        <div class="form-box">
+          <h2>ยืนยันอีเมล</h2>
+          <div class="err" style="display:block; margin-top:16px; color:var({{ '--ok' if ok else '--danger' }})">{{ message }}</div>
+          <button class="btn block" type="button" onclick="location.href='{{ url_for('login') }}'">ไปหน้าเข้าสู่ระบบ</button>
+        </div>
+{% endblock %}

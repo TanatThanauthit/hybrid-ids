@@ -5,7 +5,7 @@
           <h2>สร้างบัญชี</h2>
           <p class="sub">กรอกข้อมูลเพื่อสร้างบัญชีผู้ดูแลระบบใหม่ ระบบจะส่งลิงก์ยืนยันไปที่อีเมลนั้น และบัญชีจะเข้าสู่ระบบได้หลังเปิดลิงก์ยืนยัน</p>
           
-          <div class="err" id="signupErr" style="display:none; color: #C8102E; margin-bottom: 15px; font-size: 14px; font-weight: 500;"></div>
+          <div class="err" id="signupErr"></div>
           
           <div class="field"><label for="suEmail">อีเมล</label><input id="suEmail" type="email" placeholder="you@org.ac.th" autocomplete="username"></div>
           <div class="field"><label for="suUsername">ชื่อผู้ใช้งาน</label><input id="suUsername" type="text" placeholder="เช่น noc-thanat"></div>
@@ -31,7 +31,7 @@
     const btn = document.getElementById('btnSignupForce');
 
     errBox.style.display = 'none';
-    errBox.style.color = '#C8102E';
+    errBox.style.color = 'var(--danger)';
 
     // เช็คข้อมูลเบื้องต้น
     if (!email || !username || !password || !confirm_password) {
@@ -61,7 +61,7 @@
       if (res.ok && data.success) {
         // แสดงข้อความจากเซิร์ฟเวอร์ (บัญชีใหม่ต้องยืนยันอีเมลก่อนเข้าสู่ระบบ) แล้วค่อยพากลับ
         btn.textContent = 'สร้างบัญชีแล้ว';
-        errBox.style.color = '#1B7F3B';
+        errBox.style.color = 'var(--ok)';
         errBox.textContent = data.message || 'สร้างบัญชีแล้ว ระบบส่งลิงก์ยืนยันอีเมลให้แล้ว';
         errBox.style.display = 'block';
         setTimeout(() => { location.href = data.redirect || '/dashboard'; }, 4000);

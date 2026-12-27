@@ -5,7 +5,7 @@
           <h2>ลืมรหัสผ่าน</h2>
           <p class="sub">กรอกอีเมลที่ใช้สมัคร ระบบจะส่งลิงก์ตั้งรหัสผ่านใหม่ไปให้</p>
 
-          <div id="forgotMsg" style="display:none; margin-bottom: 15px; font-size: 14px; font-weight: 500;"></div>
+          <div class="err" id="forgotMsg"></div>
 
           <div class="field">
             <label for="fgEmail">อีเมล</label>
@@ -22,7 +22,7 @@
     const email = document.getElementById('fgEmail').value.trim();
     const msg = document.getElementById('forgotMsg');
     const btn = document.getElementById('btnForgot');
-    const show = (text, ok) => { msg.textContent = text; msg.style.color = ok ? '#1B7F3B' : '#C8102E'; msg.style.display = 'block'; };
+    const show = (text, ok) => { msg.textContent = text; msg.style.color = ok ? 'var(--ok)' : 'var(--danger)'; msg.style.display = 'block'; };
 
     msg.style.display = 'none';
     if (!email) { show('กรุณากรอกอีเมล', false); return; }

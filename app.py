@@ -26,8 +26,7 @@ from flask import (
     request,
     redirect,
     url_for,
-    session,
-    render_template_string
+    session
 )
 from werkzeug.security import (
     generate_password_hash,
@@ -997,21 +996,7 @@ def resend_verification_in_background(admin_row, base_url: str) -> bool:
 
 
 def _verify_page(ok: bool, message: str):
-    html = render_template_string(
-        "<!doctype html><html lang=\"th\"><head><meta charset=\"utf-8\">"
-        "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">"
-        "<title>ยืนยันอีเมล - Hybrid NIDS</title><style>"
-        "body{font-family:system-ui,sans-serif;background:#f6f3fa;display:flex;min-height:100vh;"
-        "align-items:center;justify-content:center;margin:0}"
-        ".card{background:#fff;padding:40px;border-radius:16px;max-width:420px;text-align:center;"
-        "box-shadow:0 4px 24px rgba(0,0,0,.08)}"
-        "h1{font-size:1.3rem;color:{{ color }}}"
-        "a{display:inline-block;margin-top:20px;padding:12px 28px;background:#6a0dad;color:#fff;"
-        "border-radius:10px;text-decoration:none}"
-        "</style></head><body><div class=\"card\"><h1>{{ message }}</h1>"
-        "<a href=\"{{ url_for('login') }}\">ไปหน้าเข้าสู่ระบบ</a></div></body></html>",
-        message=message, color="#1b7f3b" if ok else "#c8102e",
-    )
+    html = render_template("verify_result.html", ok=ok, message=message)
     return html, (200 if ok else 400)
 
 

@@ -1,3 +1,4 @@
+{% from "_icons.html" import icon, logo, theme_button %}
 <!DOCTYPE html>
 <html lang="th">
 <head>
@@ -12,23 +13,24 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
     {% endif %}
+    <link rel="icon" type="image/svg+xml" href="{{ asset_url('favicon.svg') }}">
     <link rel="stylesheet" href="{{ asset_url('css/style.css') }}">
+    <script src="{{ asset_url('js/ui.js') }}"></script>
 </head>
 <body>
 
     <!-- AUTH SECTION -->
     <div class="auth" id="auth">
       <div class="auth-art">
-        <div class="mark">
-          <div class="mark-badge">ID</div>
-          <div class="mark-name">Hybrid NIDS<small>เฝ้าระวังเครือข่าย</small></div>
-        </div>
+        <div class="mark">{{ logo() }}</div>
         <div>
           <h1>ตรวจจับทั้งการโจมตีที่รู้จัก และที่ยังไม่มีใครเคยเห็น</h1>
-          <p>ทราฟฟิกทุกโฟลว์วิ่งผ่าน Random Forest ก่อน ถ้าผ่านฉลุยจะถูกส่งต่อให้ Isolation Forest ตรวจซ้ำอีกชั้น เมื่อพบภัยระดับสูงระบบจะแจ้งเตือนผ่าน LINE และอีเมลโดยอัตโนมัติ</p>
-          <div class="pipe">
-            <span>Replay CICIDS2017</span><span>Preprocessing</span><span>Random Forest</span><span>Isolation Forest</span><span>Risk Assessment</span><span>LINE + Email Alert</span>
-          </div>
+          <p>ระบบตรวจทราฟฟิกทุกโฟลว์สองชั้น และแจ้งเตือนเมื่อพบภัยระดับสูง</p>
+          <ol class="steps">
+            <li>{{ icon('shield') }}<div><b>Random Forest</b><span>จำแนกการโจมตีที่รู้จัก</span></div></li>
+            <li>{{ icon('scan') }}<div><b>Isolation Forest</b><span>ตรวจซ้ำทราฟฟิกที่ชั้นแรกเห็นว่าปกติ เพื่อหาความผิดปกติ</span></div></li>
+            <li>{{ icon('bell') }}<div><b>LINE และอีเมล</b><span>แจ้งเตือนผู้ดูแลระบบโดยอัตโนมัติ</span></div></li>
+          </ol>
         </div>
         <div class="auth-foot">
           ธนัช ทานอุทิศ · อังคณา กันจินะ<br>
@@ -37,6 +39,7 @@
       </div>
 
       <div class="auth-form">
+        {{ theme_button() }}
         {% block auth_form %}{% endblock %}
       </div>
     </div>

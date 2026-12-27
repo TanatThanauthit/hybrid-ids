@@ -334,13 +334,13 @@ function renderNoti(){
   if($('#nCount')) $('#nCount').textContent=(state.notiTotal||0).toLocaleString()+' รายการ';
   if($('#nPager')){
     $('#nPager').innerHTML = state.notiPages>1
-      ? pagerHTML(state.notiPage,state.notiPages)+`<span style="margin-left:10px;color:var(--muted);font-size:12.5px">หน้า ${state.notiPage} / ${state.notiPages}</span>` : '';
+      ? pagerHTML(state.notiPage,state.notiPages)+`<span class="pager-info">หน้า ${state.notiPage} / ${state.notiPages}</span>` : '';
     $$('#nPager button[data-pg]').forEach(b=>b.onclick=()=>{ state.notiPage=+b.dataset.pg; fetchNotifications(); });
   }
   const tb=$('#tbNoti');
   if(!rows.length){
     tb.innerHTML='<tr><td colspan="6"><div class="empty">ยังไม่มีการแจ้งเตือนถูกส่งออก</div></td></tr>';
-    if($('#lineBox')) $('#lineBox').innerHTML=`<div class="line-av${state.notiChannel==='email'?' mail':''}">${state.notiChannel==='email'?'MAIL':'LINE'}</div><div class="line-msg"><div class="h">แจ้งเตือนภัยคุกคามเครือข่าย</div><div style="color:#8A7C7E">ยังไม่มีข้อความถูกส่งออก</div></div>`;
+    if($('#lineBox')) $('#lineBox').innerHTML=`<div class="line-av${state.notiChannel==='email'?' mail':''}">${state.notiChannel==='email'?'MAIL':'LINE'}</div><div class="line-msg"><div class="h">แจ้งเตือนภัยคุกคามเครือข่าย</div><div class="meta">ยังไม่มีข้อความถูกส่งออก</div></div>`;
     return;
   }
 
@@ -365,8 +365,8 @@ function renderNoti(){
   if($('#lineBox') && latest){
     $('#lineBox').innerHTML=`<div class="line-av${notiCh(latest).cls}">${notiCh(latest).av}</div><div class="line-msg">
       <div class="h">แจ้งเตือนภัยคุกคามเครือข่าย</div>
-      <div style="white-space:pre-line;color:#3a2c2d">${esc(latest.message)}</div>
-      <div style="margin-top:8px;color:#8A7C7E">สถานะ: ${notiStatus(latest).label}${notiStatus(latest).note ? ` (${notiStatus(latest).note})` : ''} · ผู้รับ: ${esc(latest.recipient)}</div>
+      <div class="body">${esc(latest.message)}</div>
+      <div class="meta">สถานะ: ${notiStatus(latest).label}${notiStatus(latest).note ? ` (${notiStatus(latest).note})` : ''} · ผู้รับ: ${esc(latest.recipient)}</div>
     </div>`;
   }
 }
@@ -400,8 +400,8 @@ function log(cls,tag,msg){
 if($('#btnClearLog')) $('#btnClearLog').onclick=()=>{ if($('#console')) $('#console').innerHTML=''; };
 
 /* ================= RENDER FUNCTIONS ================= */
-function riskTag(r){return r==='High'?'<span class="tag t-hi">High</span>':r==='Medium'?'<span class="tag t-md">Medium</span>':'<span class="tag t-lo">Low</span>';}
-function resTag(r){return r==='Known Attack'?'<span class="tag t-hi">Known Attack</span>':r==='Unknown Attack'?'<span class="tag t-md">Unknown Attack</span>':'<span class="tag t-lo">Normal</span>';}
+function riskTag(r){return r==='High'?'<span class="tag t-high">High</span>':r==='Medium'?'<span class="tag t-md">Medium</span>':'<span class="tag t-lo">Low</span>';}
+function resTag(r){return r==='Known Attack'?'<span class="res known">Known Attack</span>':r==='Unknown Attack'?'<span class="res unknown">Unknown Attack</span>':'<span class="res">Normal</span>';}
 
 function renderKpi(){
   // kTotal/kKnown/kUnknown/kNormal/kHigh/kInc/kProc มาจาก fetchStats() (server) แล้ว
@@ -436,10 +436,10 @@ if($('#tbLive')){
 function renderAlerts(){
   if(!$('#tbAlerts')) return;
   const tb=$('#tbAlerts');
-  if(!state.alerts.length){tb.innerHTML='<tr><td colspan="5"><div class="empty">ยังไม่มีการแจ้งเตือน ระบบกำลังเฝ้าดูทราฟฟิกอยู่</div></td></tr>';return;}
+  if(!state.alerts.length){tb.innerHTML='<tr><td colspan="4"><div class="empty">ยังไม่มีการแจ้งเตือน ระบบกำลังเฝ้าดูทราฟฟิกอยู่</div></td></tr>';return;}
   tb.innerHTML=state.alerts.map(f=>`<tr class="click" data-dbid="" data-inc="${f.id}">
     <td class="mono">${hhmmss(f.t)}</td><td class="mono">${f.src}</td><td>${f.attack}</td>
-    <td>${riskTag(f.risk)}</td><td><span class="tag t-n">บันทึกลง DB แล้ว</span></td></tr>`).join('');
+    <td>${riskTag(f.risk)}</td></tr>`).join('');
   bindRows(tb);
 }
 if($('#btnClearAlerts')) $('#btnClearAlerts').onclick=()=>{state.alerts=[];renderAlerts();};
@@ -479,21 +479,21 @@ function pagerHTML(page, pages){
 function renderLogs(){
   if(!$('#tbLogs')) return;
   const rows = state.incidents, total = state.logTotal, pages = Math.max(1, state.logPages);
-  if($('#gCount')) $('#gCount').textContent = total.toLocaleString()+' รายการ (SQLite)';
+  if($('#gCount')) $('#gCount').textContent = total.toLocaleString()+' รายการ';
   const tb=$('#tbLogs');
   if(!rows.length){
     const filtered = logParams().toString() !== '';
-    tb.innerHTML=`<tr><td colspan="9"><div class="empty">${filtered ? 'ไม่พบเหตุการณ์ที่ตรงกับตัวกรอง' : 'ยังไม่มีเหตุการณ์ถูกบันทึกในฐานข้อมูล SQLite'}</div></td></tr>`;
+    tb.innerHTML=`<tr><td colspan="8"><div class="empty">${filtered ? 'ไม่พบเหตุการณ์ที่ตรงกับตัวกรอง' : 'ยังไม่มีเหตุการณ์ถูกบันทึก'}</div></td></tr>`;
     if($('#pager')) $('#pager').innerHTML='';
     return;
   }
   tb.innerHTML=rows.map(f=>`<tr class="click" data-dbid="${f.db_id}" data-inc="${f.id}">
     <td class="mono">#${f.db_id}</td><td class="mono">${dstr(f.t)} ${hhmmss(f.t)}</td><td class="mono">${esc(f.src)}</td>
     <td><strong>${esc(f.attack)}</strong></td><td>${esc(f.method)}</td><td class="mono">${f.score}</td><td>${riskTag(f.risk)}</td>
-    <td><span class="tag t-n">SQLite Logged</span></td><td style="color:var(--red)">ดูรายละเอียด</td></tr>`).join('');
+    <td><span class="more">ดูรายละเอียด</span></td></tr>`).join('');
   bindRows(tb);
   if($('#pager')){
-    $('#pager').innerHTML = pagerHTML(state.page, pages) + `<span style="margin-left:10px;color:var(--muted);font-size:12.5px">หน้า ${state.page} / ${pages}</span>`;
+    $('#pager').innerHTML = pagerHTML(state.page, pages) + `<span class="pager-info">หน้า ${state.page} / ${pages}</span>`;
     $$('#pager button[data-pg]').forEach(b=>b.onclick=()=>{ state.page=+b.dataset.pg; fetchIncidentsPage(); });
   }
 }
@@ -527,18 +527,18 @@ function openDetailFromDB(dbId){
 
 function renderDetailScreen(f){
   if($('#dTitle')) $('#dTitle').textContent=f.id+' · '+f.attack;
-  if($('#dSub')) $('#dSub').textContent=`ตรวจพบเมื่อ ${dstr(f.t)} เวลา ${hhmmss(f.t)} · ประมวลผลโดย Backend ใน ${f.proc} ms`;
+  if($('#dSub')) $('#dSub').textContent=`ตรวจพบเมื่อ ${dstr(f.t)} เวลา ${hhmmss(f.t)} · โมเดลประมวลผลใน ${f.proc} ms`;
   if($('#dTop')) $('#dTop').innerHTML=[
     ['ประเภทการโจมตี',f.attack],
-    ['การจำแนก',f.result],
-    ['ระดับความเสี่ยง',`${f.risk} (${f.score}/100)`],
-    ['เวลาประมวลผล',`${f.proc} ms`],
+    ['การจำแนก',resTag(f.result)],
+    ['ระดับความเสี่ยง',`${riskTag(f.risk)} ${f.score}/100`],
+    ['เวลาประมวลผลโมเดล',`${f.proc} ms`],
     ['วิธีตรวจจับ',f.method]
   ].map(([k,v])=>`<div class="dt-cell"><div class="k">${k}</div><div class="v">${v}</div></div>`).join('');
 
   if($('#dNet')) $('#dNet').innerHTML=[
     ['Source IP',f.src],['Destination IP',f.dst],['Protocol (จำลอง)','TCP'],
-    ['Processing Time',`${f.proc} ms`],['Database Engine','SQLite3 Persisted']
+    ['เวลาประมวลผลโมเดล',`${f.proc} ms`],['ฐานข้อมูล','SQLite']
   ].map(([k,v])=>`<div><div class="k">${k}</div><div class="v">${v}</div></div>`).join('');
 
   const rfAct=f.method==='Random Forest', ifAct=f.method==='Isolation Forest';
@@ -553,7 +553,7 @@ function renderDetailScreen(f){
       <h4>ชั้นที่ 2 — Isolation Forest</h4><div class="sm">Unsupervised · Anomaly Detection</div>
       <div class="row"><span>สรุป</span><b>${ifAct?'พบความผิดปกติ':rfAct?'ไม่ได้ตรวจ (พบแล้วที่ชั้นที่ 1)':'ปกติ'}</b></div>
     </div>
-    <div class="stg act">
+    <div class="stg sum">
       <h4>ผลสรุป</h4><div class="sm">Risk Assessment Engine</div>
       <div class="row"><span>คะแนนความเสี่ยง</span><b>${f.score}/100</b></div>
       <div class="row"><span>ระดับ</span><b>${f.risk}</b></div>
@@ -569,12 +569,12 @@ function renderDetailScreen(f){
     $$('#dRecs .rec').forEach(b=>b.onclick=()=>toast('ทำตามคำแนะนำ: '+b.querySelector('.t').textContent));
   }
 
-  // แสดงเฉพาะเวลาที่วัดได้จริงของเหตุการณ์นี้: เวลาประมวลผลฝั่งเซิร์ฟเวอร์ (processing_time_ms) เทียบเป้าหมาย 750 ms
+  // แสดงเฉพาะเวลาที่วัดได้จริงของเหตุการณ์นี้: เวลาประมวลผลของโมเดล (processing_time_ms) เทียบเป้าหมายขั้น Hybrid Detection 100 ms (750 ms คืองบรวมทั้ง 7 ขั้นตอน)
   // ระบบไม่ได้บันทึกเวลาแยกตามขั้นตอนต่อเหตุการณ์ (เดิมแสดงค่าที่แบ่งตามสัดส่วนคงที่ซึ่งไม่ใช่ค่าที่วัดได้) จึงไม่แสดง
   if($('#dBudget')){
     const totalProc = Number(f.proc) || 0;
-    const target = 750;
-    $('#dBudget').innerHTML = `<span class="${totalProc > target ? 'over' : ''}">เวลาประมวลผลฝั่งเซิร์ฟเวอร์: ${totalProc.toFixed(1)} / ${target} ms</span>`
+    const target = 100;
+    $('#dBudget').innerHTML = `<span class="${totalProc > target ? 'over' : ''}">เวลาประมวลผลโมเดล: ${totalProc.toFixed(1)} / ${target} ms</span>`
       + `<span>ไม่มีข้อมูลเวลาแยกตามขั้นตอนของเหตุการณ์นี้</span>`;
   }
   // ไม่ต้อง go('vDetail') แล้ว เพราะตอนนี้หน้านี้คือ incident_detail.html แยกเฉพาะอยู่แล้ว
@@ -582,27 +582,46 @@ function renderDetailScreen(f){
 
 /* ================= CHARTS ================= */
 let charts=null;
+// สีกราฟอ่านจากตัวแปรใน style.css จึงตรงกับการ์ดและตาราง และเปลี่ยนตามธีมสว่าง/มืด
+function chartColors(){
+  const css=getComputedStyle(document.documentElement), v=n=>css.getPropertyValue(n).trim();
+  return {series:[v('--c-normal'),v('--c-known'),v('--c-unknown')], ink:v('--ink'), muted:v('--muted'), line:v('--line-2'), paper:v('--paper')};
+}
+document.addEventListener('themechange',()=>{
+  if(!charts) return;
+  const c=chartColors(), {line,pie}=charts;
+  line.data.datasets.forEach((d,i)=>{ d.borderColor=d.backgroundColor=c.series[i]; });
+  Object.assign(pie.data.datasets[0],{backgroundColor:c.series,borderColor:c.paper});
+  [line,pie].forEach(ch=>{ ch.options.plugins.legend.labels.color=c.ink; });
+  line.options.scales.x.ticks.color=line.options.scales.y.ticks.color=c.muted;
+  line.options.scales.y.grid.color=c.line;
+  line.update('none'); pie.update('none');
+});
 function initCharts(){
   if(!$('#chLine') || !$('#chPie')) return;
+  const c=chartColors();
   const line=new Chart($('#chLine'),{
     type:'line',
     data:{labels:[],datasets:[
-      {label:'Normal',data:[],borderColor:'#177245',backgroundColor:'rgba(23,114,69,.10)',fill:true,tension:.35,borderWidth:2,pointRadius:0},
-      {label:'Known Attack',data:[],borderColor:'#C8102E',backgroundColor:'rgba(200,16,46,.12)',fill:true,tension:.35,borderWidth:2,pointRadius:0},
-      {label:'Unknown Attack',data:[],borderColor:'#B4690E',backgroundColor:'rgba(180,105,14,.12)',fill:true,tension:.35,borderWidth:2,pointRadius:0}]},
-    options:{responsive:true,maintainAspectRatio:false,animation:{duration:280},
-      plugins:{legend:{position:'bottom',labels:{boxWidth:10,boxHeight:10,usePointStyle:true,pointStyle:'circle',font:{family:'Kanit',size:12}}}},
-      scales:{x:{grid:{display:false},ticks:{font:{family:'IBM Plex Mono',size:10},color:'#8A7C7E'}},
-              y:{beginAtZero:true,grid:{color:'#F3EAEA'},ticks:{precision:0,font:{family:'IBM Plex Mono',size:10},color:'#8A7C7E'}}}}
+      {label:'Normal',data:[],borderColor:c.series[0],backgroundColor:c.series[0],cubicInterpolationMode:'monotone',borderWidth:2,pointRadius:0},
+      {label:'Known Attack',data:[],borderColor:c.series[1],backgroundColor:c.series[1],cubicInterpolationMode:'monotone',borderWidth:2,pointRadius:0},
+      {label:'Unknown Attack',data:[],borderColor:c.series[2],backgroundColor:c.series[2],cubicInterpolationMode:'monotone',borderWidth:2,pointRadius:0}]},
+    options:{responsive:true,maintainAspectRatio:false,animation:{duration:280},interaction:{mode:'index',intersect:false},
+      plugins:{legend:{position:'bottom',labels:{boxWidth:8,boxHeight:8,usePointStyle:true,pointStyle:'circle',color:c.ink,font:{family:'Kanit',size:13}}}},
+      scales:{x:{grid:{display:false},ticks:{maxRotation:0,autoSkipPadding:16,font:{family:'IBM Plex Mono',size:11},color:c.muted}},
+              y:{beginAtZero:true,border:{display:false},grid:{color:c.line},ticks:{precision:0,font:{family:'IBM Plex Mono',size:11},color:c.muted}}}}
   });
   const pie=new Chart($('#chPie'),{
     type:'doughnut',
     data:{labels:['Normal','Known Attack','Unknown Attack'],
-      datasets:[{data:[0,0,0],backgroundColor:['#177245','#C8102E','#E9A23B'],borderColor:'#fff',borderWidth:3}]},
-    options:{responsive:true,maintainAspectRatio:false,cutout:'62%',animation:{duration:300},
-      plugins:{legend:{position:'bottom',labels:{boxWidth:10,boxHeight:10,usePointStyle:true,pointStyle:'circle',font:{family:'Kanit',size:12}}}}}
+      datasets:[{data:[0,0,0],backgroundColor:c.series,borderColor:c.paper,borderWidth:2}]},
+    options:{responsive:true,maintainAspectRatio:false,cutout:'68%',animation:{duration:300},
+      plugins:{legend:{position:'bottom',labels:{boxWidth:10,boxHeight:10,usePointStyle:true,pointStyle:'circle',color:c.ink,font:{family:'Kanit',size:13}}}}}
   });
   charts={line,pie};
+  // กราฟวาดบน canvas จึงไม่เปลี่ยนฟอนต์เองเมื่อฟอนต์โหลดเสร็จทีหลัง ต้องสั่งวาดใหม่
+  Promise.all([document.fonts.load('13px Kanit'),document.fonts.load("11px 'IBM Plex Mono'")])
+    .then(()=>{ line.update('none'); pie.update('none'); }).catch(()=>{});
 }
 
 function tick(){
@@ -733,7 +752,9 @@ if ($('#chLine') || $('#tbLive')) {
   startEngine();
 } else if ($('#app')) {
   // หน้าอื่นๆ ในแอป (Logs/Notifications/Settings/Train/Profile) ยังโชว์นาฬิกาที่ topbar ได้
-  // โดยไม่ต้องเปิด loop จำลองทราฟฟิกใหม่ทุกครั้งที่เข้าหน้า
+  // โดยไม่ต้องเปิด loop จำลองทราฟฟิกใหม่ทุกครั้งที่เข้าหน้า ปุ่มและไฟสถานะจึงต้องบอกว่ายังไม่ได้รับ
+  if($('#btnFeed')) $('#btnFeed').textContent='เริ่มรับทราฟฟิก';
+  if($('#ledConn')) $('#ledConn').classList.add('red');
   if($('#clock')) setInterval(()=>{ if($('#clock')) $('#clock').textContent=hhmmss(new Date()); },1000);
   if($('#clock')) $('#clock').textContent=hhmmss(new Date());
 }
@@ -868,6 +889,9 @@ function applySystemInfo(info){
     el.textContent = (typeof v === 'number' && isFinite(v)) ? v.toFixed(4) : '—';
   });
   setText('#trLoaoN', u ? String(u.n_classes) : '—');
-  if (!m && $('#trMetricNote')) setText('#trMetricNote', 'ยังไม่พบ models/test_metrics.json — รัน main_train.py ก่อน');
+  if (!m && $('#trMetricNote')) {
+    setText('#trMetricNote', 'ยังไม่พบ models/test_metrics.json — รัน main_train.py ก่อน');
+    $('#trMetricNote').closest('details').open = true;
+  }
 }
 fetch('/api/system/info').then(r => r.ok ? r.json() : null).then(info => { if (info) applySystemInfo(info); }).catch(() => {});

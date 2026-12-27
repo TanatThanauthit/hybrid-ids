@@ -56,6 +56,20 @@ def test_pages_open(client, page):
     assert client.get("/" + page).status_code == 200
 
 
+@pytest.mark.parametrize("path, status", [("/login", 200), ("/forgot-password", 200), ("/reset-password/bad", 400), ("/verify-email/bad", 400)])
+def test_public_pages_have_theme_toggle(nids, path, status):
+    r = nids.app.test_client().get(path)
+    html = r.get_data(as_text=True)
+    assert r.status_code == status
+    assert "js/ui.js" in html and "data-theme-toggle" in html
+
+
+def test_verify_page_escapes_message(nids):
+    with nids.app.test_request_context():
+        html, status = nids._verify_page(True, "<b>x</b>")
+    assert status == 200 and "&lt;b&gt;x" in html
+
+
 def test_replay_logs_only_medium_and_high(nids, client):
     before = rows(nids, "SELECT COUNT(*) FROM incident_logs")[0][0]
     results = [client.post("/api/simulate_traffic").get_json() for _ in range(30)]
